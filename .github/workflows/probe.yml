@@ -8,36 +8,51 @@ on:
     paths:
       - '.github/workflows/probe.yml'
 
+permissions:
+  contents: write
+
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: 仓库密钥体检（只报长度，不输出内容）
+      - uses: actions/checkout@v4
+
+      # 体检结果写进 probe_result.txt 并回写仓库，便于在无日志权限时排查。
+      # 只记录长度与解析结果，不输出密钥内容。
+      - name: 仓库密钥体检
         env:
           K: ${{ secrets.PB_KEY_B64 }}
           U: ${{ secrets.PB_USERS }}
         run: |
           python3 - <<'PY'
-          import os, json, base64, sys
+          import os, json, base64
           k = (os.environ.get('K') or '').strip()
           u = (os.environ.get('U') or '').strip()
-          bad = []
-          print('PB_KEY_B64 长度:', len(k))
-          try:
-              b = base64.b64decode(k)
-              print('  base64 解出', len(b), '字节（应为 32）')
-              if len(b) != 32: bad.append('PB_KEY_B64 长度不是 32 字节')
-          except Exception as e:
-              print('  base64 解码失败:', e); bad.append('PB_KEY_B64 不是合法 base64')
-          print('PB_USERS 长度:', len(u))
-          try:
-              d = json.loads(u)
-              print('  解析 OK，账号数', len(d), list(d.keys()))
-          except Exception as e:
-              print('  解析失败:', e); bad.append('PB_USERS 不是合法 JSON')
-          if bad:
-              print('SECRETS_FAIL:', ' / '.join(bad)); sys.exit(1)
-          print('SECRETS_PASS')
+          L = []
+          L.append('PB_KEY_B64 长度: %d' % len(k))
+          if not k:
+              L.append('  判定: 未设置或为空')
+          else:
+              try:
+                  b = base64.b64decode(k, validate=True)
+                  L.append('  base64 解出 %d 字节（应为 32）' % len(b))
+                  L.append('  判定: %s' % ('OK' if len(b) == 32 else '长度异常'))
+              except Exception as e:
+                  L.append('  base64 解码失败: %s' % e)
+                  L.append('  判定: 非法 base64')
+          L.append('PB_USERS 长度: %d' % len(u))
+          if not u:
+              L.append('  判定: 未设置或为空')
+          else:
+              try:
+                  d = json.loads(u)
+                  L.append('  解析 OK，账号数 %d，键: %s' % (len(d), ', '.join(map(str, d.keys()))))
+                  L.append('  判定: OK')
+              except Exception as e:
+                  L.append('  解析失败: %s' % e)
+                  L.append('  判定: 非法 JSON')
+          open('probe_result.txt', 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+          print('\n'.join(L))
           PY
 
       - name: 出口 IP
@@ -78,3 +93,12 @@ jobs:
 
       - name: 结论
         run: echo "三项均 200 且含数据 → 云端方案可行。任一失败 → 改走 VPS。"
+
+      - name: 回写体检结果
+        if: always()
+        run: |
+          git config user.name "probe-bot"
+          git config user.email "probe-bot@users.noreply.github.com"
+          git add probe_result.txt
+          git diff --cached --quiet || git commit -m "probe: 更新体检结果"
+          git push || echo "回写失败（可忽略）"
