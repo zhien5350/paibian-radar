@@ -13,17 +13,17 @@ const TPL = path.join(BASE, 'src', 'app.tpl.html');
 const KFILE = process.env.PB_KEYFILE || path.join(BASE, 'cache', 'pb_k.txt');
 
 /* 用户表：优先 env（CI 用 Secret），其次本地 cache/users.json。
-   明文密码进公开仓库 = 加密失效，故本地文件必须被 .gitignore 排除。 */
-let USERS;
+   明文密码进公开仓库 = 加密失效，故本地文件必须被 .gitignore 排除。
+   注意：一旦 cache/keyring.json 存在，构建直接复用它，用户表只在「首次生成」或「轮换密码」时才需要。 */
+let USERS = null;
 if (process.env.PB_USERS) {
   try { USERS = JSON.parse(process.env.PB_USERS); }
   catch (e) { console.error('PB_USERS 不是合法 JSON'); process.exit(1); }
 } else {
   const UF = path.join(BASE, 'cache', 'users.json');
-  if (!fs.existsSync(UF)) { console.error('缺少用户表：设 PB_USERS 或提供 ' + UF); process.exit(1); }
-  USERS = JSON.parse(fs.readFileSync(UF, 'utf8'));
+  if (fs.existsSync(UF)) USERS = JSON.parse(fs.readFileSync(UF, 'utf8'));
 }
-if (!Object.keys(USERS).length) { console.error('用户表为空'); process.exit(1); }
+if (USERS && !Object.keys(USERS).length) { console.error('用户表为空'); process.exit(1); }
 
 /* ---------- 清理白名单 ---------- */
 const KEEP = new Set(['index.html', 'd', 'k']);
@@ -115,12 +115,34 @@ if (process.env.PB_KEY_B64) {
   fs.writeFileSync(KFILE, K.toString('base64'));
   console.log('新建内容密钥');
 }
-const keyring = {};
-for (const [u, pw] of Object.entries(USERS)) {
-  const salt = crypto.randomBytes(16);
-  const kek = crypto.pbkdf2Sync(Buffer.from(pw, 'utf8'), salt, 100000, 32, 'sha256');
-  const w = gcmEnc(kek, K);
-  keyring[u] = { salt: salt.toString('base64'), iv: w.iv, ct: w.ct, tag: w.tag };
+/* ---------- keyring ----------
+   keyring 公开是安全的：它只是「用各人密码 PBKDF2 派生的 KEK 包住内容密钥」，
+   没有密码解不开。落成 cache/keyring.json 入库有两个好处：
+   1) 每日构建不再依赖 PB_USERS Secret，少一个失败点；
+   2) salt 稳定，index.html 不会每天因随机 salt 而变动。
+   轮换密码：改 cache/users.json → 删 cache/keyring.json → 跑一次构建 → 提交新 keyring。 */
+const ITER = 600000;   // 必须与 app.tpl.html 的 deriveKek 一致
+const KRING = process.env.PB_KEYRING || path.join(BASE, 'cache', 'keyring.json');
+let keyring;
+if (fs.existsSync(KRING)) {
+  keyring = JSON.parse(fs.readFileSync(KRING, 'utf8'));
+  console.log('复用 keyring（%d 个账号，salt 不重建）', Object.keys(keyring).length);
+  if (USERS) {
+    const miss = Object.keys(USERS).filter(u => !keyring[u]);
+    if (miss.length) { console.error('keyring 缺少账号：' + miss.join(',') + '（删掉 keyring 可重建）'); process.exit(1); }
+  }
+} else {
+  if (!USERS) { console.error('首次生成 keyring 需要用户表：设 PB_USERS 或提供 cache/users.json'); process.exit(1); }
+  keyring = {};
+  for (const [u, pw] of Object.entries(USERS)) {
+    const salt = crypto.randomBytes(16);
+    const kek = crypto.pbkdf2Sync(Buffer.from(pw, 'utf8'), salt, ITER, 32, 'sha256');
+    const w = gcmEnc(kek, K);
+    keyring[u] = { salt: salt.toString('base64'), iv: w.iv, ct: w.ct, tag: w.tag };
+  }
+  fs.mkdirSync(path.dirname(KRING), { recursive: true });
+  fs.writeFileSync(KRING, JSON.stringify(keyring, null, 1));
+  console.log('新建 keyring →', KRING, '（迭代', ITER, '）');
 }
 
 writeEnc(OUT + '/d/full/' + day.date + '.json', { sum }, K);

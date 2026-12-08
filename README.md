@@ -30,14 +30,39 @@ cd site && python3 -m http.server 8899
 
 GitHub Actions，每个交易日 15:10（UTC 07:10）自动执行。流程：抓取 → 构建 → 部署 Pages → 回写缓存与历史数据。
 
-需要在仓库设置里配两项：
+需要在仓库设置里配一项：
 
 | Secret | 内容 | 说明 |
 |---|---|---|
-| `PB_KEY_B64` | `cache/pb_k.txt` 的内容 | AES-256 内容密钥，base64。换掉则所有历史数据作废 |
-| `PB_USERS` | `{"用户名":"密码", ...}` | 登录用户表。明文进公开仓库等于加密失效，故走 Secret |
+| `PB_KEY_B64` | `cache/pb_k.txt` 的内容 | AES-256 内容密钥，base64。**换掉则所有历史数据作废** |
+
+`PB_USERS`（用户表）已不再需要——`cache/keyring.json` 入库后，构建直接复用，不再从 Secret 派生。
 
 Pages 的 Source 要选 **GitHub Actions**（不是 branch）。
+
+## 账号与密码
+
+登录流程：密码经 PBKDF2-SHA256（60 万次迭代，每账号独立 salt）派生出 KEK，
+KEK 用 AES-GCM 包住内容密钥，结果存为 `cache/keyring.json`。
+
+**keyring 公开是安全的**——它只是「被密码锁住的钥匙箱」，没有密码解不开。
+但反过来说：**密码强度就是全部安全性**。keyring 在公开页面上，可以离线爆破，
+所以密码必须高熵（现为 16 字符、约 93 bit）。
+
+轮换密码：
+
+```bash
+# 1. 改 cache/users.json（明文，不入库）
+# 2. 删掉旧 keyring 强制重建
+rm cache/keyring.json
+# 3. 构建（会重新生成 keyring 与 index.html）
+node src/build_pb.js
+# 4. 提交 keyring
+git add cache/keyring.json && git commit -m "轮换账号密码"
+```
+
+改完必须通知使用者新密码；旧密码立即失效（GCM 认证失败）。
+
 
 ## 两个必须知道的坑
 
