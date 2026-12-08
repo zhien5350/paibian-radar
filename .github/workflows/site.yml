@@ -1,0 +1,61 @@
+name: 页面发布（改模板或密钥即生效，不重抓数据）
+
+# 与 daily.yml 分工：
+#   daily.yml  = 抓数据 → 构建 → 部署（每天两次）
+#   site.yml   = 只重建 index.html → 部署（改模板、改 keyring 时）
+# 两者共用 concurrency group pages，不会同时部署。
+on:
+  push:
+    paths:
+      - 'src/app.tpl.html'
+      - 'src/build_pb.js'
+      - 'cache/keyring.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # k/klines.json 是构建产物，不入库（否则仓库每天涨 670KB）。
+      # 从线上取当前版本，保证发布出来的站点 K 线图不缺失。
+      - name: 取线上 K 线库
+        run: |
+          mkdir -p site/k
+          curl -fsSL --max-time 90 "https://zhien5350.github.io/paibian-radar/k/klines.json" -o site/k/klines.json
+          echo "klines.json $(wc -c < site/k/klines.json) 字节"
+
+      # 没有 out/data_day.json，build_pb.js 会跳过数据工序，只重建 index.html。
+      - name: 重建页面
+        env:
+          PB_KEY_B64: ${{ secrets.PB_KEY_B64 }}
+        run: node src/build_pb.js
+
+      - name: 上传 Pages 产物
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -32,8 +32,13 @@ for (const f of fs.readdirSync(OUT)) {
   if (!KEEP.has(f)) { fs.rmSync(OUT + '/' + f, { recursive: true, force: true }); console.log('清理残留:', f); }
 }
 
-/* ---------- 读原始数据 ---------- */
-const RAW = JSON.parse(fs.readFileSync(SRC, 'utf8'));
+/* ---------- 读原始数据 ----------
+   没有 data_day.json 时（例如只改了页面样式、不想重新抓数），
+   跳过全部写盘工序，只重建 index.html；d/ 与 k/ 保持仓库里的原样。
+   派生指标在空数组上会算出 NaN，但既然不写盘，就不会污染任何文件。 */
+const HAS_DATA = fs.existsSync(SRC);
+if (!HAS_DATA) console.log('未找到 ' + SRC + '：跳过数据工序，仅重建 index.html');
+const RAW = HAS_DATA ? JSON.parse(fs.readFileSync(SRC, 'utf8')) : { day: { zt: [], zb: [] }, kl: { dates: [], series: {} } };
 const day = RAW.day, kl = RAW.kl;
 
 const MIN = s => { const [h, m] = (s || '00:00').split(':').map(Number); return h * 60 + m; };
@@ -145,6 +150,7 @@ if (fs.existsSync(KRING)) {
   console.log('新建 keyring →', KRING, '（迭代', ITER, '）');
 }
 
+if (HAS_DATA) {
 writeEnc(OUT + '/d/full/' + day.date + '.json', { sum }, K);
 writeEnc(OUT + '/k/klines.json', kl, K);
 
@@ -162,6 +168,8 @@ arr.push(summary);
 arr.sort((a, b) => a.d < b.d ? -1 : 1);
 fs.writeFileSync(IDX, JSON.stringify(arr));
 console.log('d/index.json', had ? '覆盖当日' : '新增当日', '共', arr.length, '个交易日:', arr.map(x => x.d).join(' '));
+}
+/* ---- 数据工序结束 ---- */
 
 const tpl = fs.readFileSync(TPL, 'utf8');
 fs.writeFileSync(OUT + '/index.html', tpl.replace('"__KEYRING_JSON__"', JSON.stringify(keyring)));

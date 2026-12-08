@@ -221,6 +221,19 @@ tbody tr:hover td{background:var(--panel2)}
   .dbtn{min-width:104px;font-size:11.5px}
   .brand-name{display:none}
 }
+/* ---------- 本机密码弹层 ---------- */
+#pwOv{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#pwBox{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:18px}
+.pw-t{font-size:13.5px;font-weight:600;color:var(--t1);margin-bottom:4px}
+.pw-d{font-size:11px;color:var(--t3);line-height:1.7;margin-bottom:14px}
+.pw-row{display:flex;gap:8px;margin-top:4px}
+.pw-btn{flex:1;background:var(--acc);border:none;border-radius:8px;padding:9px;color:#fff;font-size:12.5px;cursor:pointer;font-family:inherit}
+.pw-btn:hover{filter:brightness(1.08)}
+.pw-btn:disabled{opacity:.6;cursor:default}
+.pw-btn.ghost{background:var(--panel2);border:1px solid var(--line2);color:var(--t2)}
+.pw-btn.ghost:hover{color:var(--t1);filter:none}
+.pw-err{color:var(--up);font-size:11px;min-height:15px;margin-top:8px;text-align:center}
+.pw-ok{color:var(--dn);font-size:11px;min-height:15px;margin-top:8px;text-align:center}
 </style>
 </head>
 <body>
@@ -256,6 +269,7 @@ tbody tr:hover td{background:var(--panel2)}
     <div class="spacer"></div>
     <span class="badge tbtn" id="themeBtn">浅色</span>
     <div class="userbtn" id="logout"><span id="whoName"></span><span style="color:var(--t3)">·</span><span>退出</span></div>
+    <div class="userbtn" id="pwBtn" title="设置只在本机生效的短密码">本机密码</div>
 
     <div class="calpop hide" id="calpop">
       <div class="cal-hd">
@@ -295,6 +309,26 @@ tbody tr:hover td{background:var(--panel2)}
   </div>
 </div>
 
+<div id="pwOv" class="hide">
+  <div id="pwBox">
+    <div class="pw-t" id="pwTitle">设置本机密码</div>
+    <div class="pw-d" id="pwDesc">设一组自己的短密码，之后在这台设备只用它登录。<br>换设备或清浏览器数据后，仍需用原密码。</div>
+    <label class="lg-label">新密码（至少 8 位，不可全为数字）</label>
+    <input class="lg-input" id="pw1" type="password" autocomplete="new-password" placeholder="输入新密码" />
+    <label class="lg-label">再输一次</label>
+    <input class="lg-input" id="pw2" type="password" autocomplete="new-password" placeholder="重复输入" />
+    <div class="pw-row">
+      <button class="pw-btn" id="pwSave">保存</button>
+      <button class="pw-btn ghost" id="pwLater">稍后</button>
+    </div>
+    <div class="pw-row" id="pwDelRow">
+      <button class="pw-btn ghost" id="pwDel">移除本机密码</button>
+    </div>
+    <div class="pw-err" id="pwErr"></div>
+    <div class="pw-ok" id="pwOk"></div>
+  </div>
+</div>
+
 <script>
 const KEYRING = "__KEYRING_JSON__";
 
@@ -320,29 +354,55 @@ function withSC(h) {
 
 /* ---------- 加解密 ---------- */
 const B64D = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const B64E = u8 => btoa(String.fromCharCode(...new Uint8Array(u8)));
 const pack = (ct, tag) => { const a = B64D(ct), b = B64D(tag), o = new Uint8Array(a.length + b.length); o.set(a, 0); o.set(b, a.length); return o; };
 const enc = new TextEncoder(), dec = new TextDecoder();
+const ITER = 600000;   // 必须与 build_pb.js 的 ITER 一致
 
 async function deriveKek(pw, saltB64) {
   const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: B64D(saltB64), iterations: 600000, hash: 'SHA-256' },
-    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    { name: 'PBKDF2', salt: B64D(saltB64), iterations: ITER, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt', 'encrypt']);
 }
 async function gcmDec(key, ivB64, ctB64, tagB64) {
   const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B64D(ivB64), tagLength: 128 }, key, pack(ctB64, tagB64));
   return dec.decode(out);
 }
-async function unlockWith(user, pw) {
-  const rec = KEYRING[user];
-  if (!rec) throw new Error('账号或密码不正确');
+
+/* ---------- 本机密码（localStorage，仅此设备生效） ----------
+   主密码（公开 keyring）永远是跨设备的唯一凭证；
+   本机密码只是把内容密钥在本机重新包一层，让日常登录不用打长串。
+   两者的内容密钥完全相同，故本机密码丢了也能用主密码登回来。 */
+const LSK = 'pbg_local';
+function localMap() { try { return JSON.parse(localStorage.getItem(LSK) || '{}') || {}; } catch (e) { return {}; } }
+function saveLocal(u, rec) { const m = localMap(); m[u] = rec; localStorage.setItem(LSK, JSON.stringify(m)); }
+function dropLocal(u) { const m = localMap(); delete m[u]; localStorage.setItem(LSK, JSON.stringify(m)); }
+
+async function wrapK(kRaw, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const kek = await deriveKek(pw, B64E(salt));
+  const buf = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, kek, kRaw));
+  return { iter: ITER, salt: B64E(salt), iv: B64E(iv),
+           ct: B64E(buf.slice(0, buf.length - 16)), tag: B64E(buf.slice(buf.length - 16)) };
+}
+
+async function tryRec(rec, pw, user) {
   const kek = await deriveKek(pw, rec.salt);
-  let kRaw;
-  try { kRaw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B64D(rec.iv), tagLength: 128 }, kek, pack(rec.ct, rec.tag)); }
-  catch (e) { throw new Error('账号或密码不正确'); }
-  sessionStorage.setItem('pbg_k', btoa(String.fromCharCode(...new Uint8Array(kRaw))));
+  const kRaw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B64D(rec.iv), tagLength: 128 }, kek, pack(rec.ct, rec.tag));
+  sessionStorage.setItem('pbg_k', B64E(kRaw));
   sessionStorage.setItem('pbg_u', user);
   return kRaw;
+}
+
+/* 先试主密码，再试本机密码；两者都错才报错。 */
+async function unlockWith(user, pw) {
+  const pub = KEYRING[user], loc = localMap()[user];
+  if (!pub && !loc) throw new Error('账号或密码不正确');
+  if (pub) { try { const k = await tryRec(pub, pw, user); return { k, mode: 'master' }; } catch (e) {} }
+  if (loc) { try { const k = await tryRec(loc, pw, user); return { k, mode: 'local' }; } catch (e) {} }
+  throw new Error('账号或密码不正确');
 }
 async function contentKey() {
   const kb = sessionStorage.getItem('pbg_k');
@@ -371,13 +431,69 @@ async function doLogin() {
   if (!window.crypto || !crypto.subtle) { err.textContent = '当前访问方式不支持加密，请使用 https 链接'; return; }
   btn.disabled = true; btn.textContent = '验证中…';
   try {
-    await unlockWith(u, p);
+    const r = await unlockWith(u, p);
     await boot(u);
+    // 用主密码登录且本机还没设过 → 主动提示设一组短的
+    if (r.mode === 'master' && !localMap()[u]) openPw('first', u);
   } catch (e) {
     err.textContent = e.message || '登录失败';
     btn.disabled = false; btn.textContent = '进 入';
   }
 }
+
+/* ---------- 本机密码设置 ---------- */
+let PWU = null, PWMODE = 'first';
+function openPw(mode, user) {
+  PWMODE = mode; PWU = user || sessionStorage.getItem('pbg_u');
+  if (!PWU) return;
+  const has = !!localMap()[PWU];
+  $('#pwTitle').textContent = mode === 'first' ? '要不要设一组本机密码？' : '本机密码';
+  $('#pwDesc').innerHTML = mode === 'first'
+    ? '原密码太长，每天打不方便。<br>设一组自己的短密码，之后<b>在这台设备</b>用它登录即可。<br>换设备或清浏览器数据后，仍需用原密码。'
+    : '修改或移除只在本机生效的短密码。原密码始终可用。';
+  $('#pwDelRow').classList.toggle('hide', !has);
+  $('#pwLater').textContent = mode === 'first' ? '暂不设置' : '关闭';
+  $('#pw1').value = ''; $('#pw2').value = '';
+  $('#pwErr').textContent = ''; $('#pwOk').textContent = '';
+  $('#pwOv').classList.remove('hide');
+  setTimeout(() => $('#pw1').focus(), 30);
+}
+function closePw() { $('#pwOv').classList.add('hide'); }
+
+async function doSaveLocal() {
+  const a = $('#pw1').value, b = $('#pw2').value, err = $('#pwErr'), ok = $('#pwOk'), btn = $('#pwSave');
+  err.textContent = ''; ok.textContent = '';
+  if (a.length < 8) { err.textContent = '至少 8 位'; return; }
+  if (/^\d+$/.test(a)) { err.textContent = '不能全为数字'; return; }
+  if (a !== b) { err.textContent = '两次输入不一致'; return; }
+  const kb = sessionStorage.getItem('pbg_k');
+  if (!kb) { err.textContent = '登录状态已失效，请重新登录'; return; }
+  btn.disabled = true; btn.textContent = '保存中…';
+  try {
+    const rec = await wrapK(B64D(kb), a);
+    saveLocal(PWU, rec);
+    ok.textContent = '已保存，下次在这台设备用新密码登录';
+    $('#pwDelRow').classList.remove('hide');
+    setTimeout(closePw, 900);
+  } catch (e) {
+    err.textContent = '保存失败：' + (e.message || e);
+  } finally {
+    btn.disabled = false; btn.textContent = '保存';
+  }
+}
+
+$('#pwBtn').addEventListener('click', () => openPw('edit'));
+$('#pwLater').addEventListener('click', closePw);
+$('#pwSave').addEventListener('click', doSaveLocal);
+$('#pwDel').addEventListener('click', () => {
+  if (!PWU) return;
+  dropLocal(PWU);
+  $('#pwOk').textContent = '已移除，之后需用原密码登录';
+  $('#pwDelRow').classList.add('hide');
+  setTimeout(closePw, 900);
+});
+$('#pw2').addEventListener('keydown', e => { if (e.key === 'Enter') doSaveLocal(); });
+$('#pwOv').addEventListener('click', e => { if (e.target.id === 'pwOv') closePw(); });
 $('#btn').addEventListener('click', doLogin);
 $('#p').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 $('#u').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
