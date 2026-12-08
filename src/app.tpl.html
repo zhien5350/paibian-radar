@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>牌边国致富记</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0d13;--panel:#111621;--panel2:#161d2b;--line:#1d2431;--line2:#28323f;
+  --t1:#e8ecf4;--t2:#96a1b3;--t3:#5b667a;--up:#f04a4a;--dn:#2eaa70;--warn:#f5a623;
+  --acc:#d33b34;--heat:#7a2a2a;
+}
+[data-theme="light"]{
+  --bg:#f1f4f8;--panel:#ffffff;--panel2:#f6f8fb;--line:#e2e8f0;--line2:#ccd5e1;
+  --t1:#141a24;--t2:#5b6675;--t3:#98a3b3;--up:#d92b2b;--dn:#08875d;--warn:#b8730a;
+  --acc:#c8332e;--heat:#f0c9c9;
+}
+body{background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.hide{display:none!important}
+a{color:inherit;text-decoration:none}
+b{font-weight:500}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+/* ---------- login ---------- */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(circle at 50% 0%,rgba(211,59,52,.10),transparent 55%),var(--bg)}
+.lg{width:100%;max-width:352px}
+.lg-brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:22px}
+.lg-logo{width:34px;height:34px;border-radius:9px;background:var(--acc);display:flex;align-items:center;
+  justify-content:center;color:#fff;font-size:16px;font-weight:500}
+.lg-name{font-size:16px;font-weight:500;letter-spacing:.5px}
+.lg-sub{text-align:center;color:var(--t3);font-size:11.5px;margin:-16px 0 22px}
+.lg-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.lg-label{display:block;color:var(--t2);font-size:11.5px;margin-bottom:6px}
+.lg-input{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;
+  padding:9px 11px;color:var(--t1);font-size:13px;outline:none;margin-bottom:13px;font-family:inherit}
+.lg-input:focus{border-color:var(--acc)}
+.lg-btn{width:100%;background:var(--acc);border:none;border-radius:8px;padding:10px;color:#fff;
+  font-size:13px;font-weight:500;cursor:pointer;font-family:inherit}
+.lg-btn:hover{filter:brightness(1.08)}
+.lg-btn:disabled{opacity:.6;cursor:default}
+.lg-err{color:var(--up);font-size:11.5px;min-height:16px;margin-top:8px;text-align:center}
+.lg-foot{text-align:center;color:var(--t3);font-size:10.5px;line-height:1.8;margin-top:18px}
+
+/* ---------- shell ---------- */
+#app{min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;height:50px;padding:0 14px;position:relative;
+  background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0}
+.brand{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.brand-logo{width:24px;height:24px;border-radius:6px;background:var(--acc);display:flex;
+  align-items:center;justify-content:center;color:#fff;font-size:12.5px;font-weight:500}
+.brand-name{font-size:13.5px;font-weight:500}
+.dnav{display:flex;align-items:center;gap:2px;margin-left:8px;flex-shrink:0}
+.dnav button{background:var(--panel2);border:1px solid var(--line);color:var(--t2);width:24px;height:24px;
+  border-radius:6px;cursor:pointer;font-size:12px;line-height:1;font-family:inherit;flex-shrink:0}
+.dnav button:hover{color:var(--t1);border-color:var(--line2)}
+.dbtn{display:flex;align-items:center;justify-content:center;gap:5px;background:transparent;
+  border:1px solid transparent;border-radius:6px;padding:3px 7px;color:var(--t1);
+  font-size:12.5px;font-family:inherit;cursor:pointer;min-width:126px;white-space:nowrap;flex-shrink:0;
+  font-variant-numeric:tabular-nums}
+.dbtn b{font-weight:500;white-space:nowrap}
+.dbtn:hover{background:var(--panel2);border-color:var(--line)}
+.dbtn.open{background:var(--panel2);border-color:var(--line2)}
+.dbtn span{color:var(--t3);font-size:11px}
+.dbtn .car{font-style:normal;color:var(--t3);font-size:8.5px;transition:transform .16s;margin-left:1px}
+.dbtn.open .car{transform:rotate(180deg)}
+
+/* 月历浮层 */
+.calpop{position:absolute;top:46px;width:284px;background:var(--panel);border:1px solid var(--line2);
+  border-radius:10px;box-shadow:0 16px 36px rgba(0,0,0,.5);z-index:80;padding:9px 10px 10px}
+[data-theme="light"] .calpop{box-shadow:0 16px 34px rgba(30,45,70,.18)}
+.cal-hd{display:flex;align-items:center;justify-content:space-between;padding:1px 3px 8px}
+.cal-hd b{font-size:12.5px;font-weight:500;letter-spacing:.3px}
+.cal-hd button{background:var(--panel2);border:1px solid var(--line);color:var(--t2);width:22px;height:22px;
+  border-radius:5px;cursor:pointer;font-size:11px;line-height:1;font-family:inherit}
+.cal-hd button:hover{color:var(--t1);border-color:var(--line2)}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cw{text-align:center;color:var(--t3);font-size:10px;padding:1px 0 3px}
+.cd{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:6px;font-size:12px;color:var(--t3);user-select:none;position:relative;
+  font-variant-numeric:tabular-nums}
+.cd.has{color:var(--t1);cursor:pointer}
+.cd.has:hover{background:var(--panel2)}
+.cd .dt{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.45;margin-top:2px}
+.cd.sel{background:var(--acc);color:#fff}
+.cd.sel .dt{background:#fff;opacity:.9}
+.cd.tod{box-shadow:inset 0 0 0 1px var(--line2)}
+.cal-ft{display:flex;align-items:center;justify-content:space-between;padding:7px 3px 0;
+  color:var(--t3);font-size:10px;border-top:1px solid var(--line);margin-top:7px;gap:8px}
+.cal-ft span{white-space:nowrap;flex-shrink:0}
+.cal-ft .clg{display:flex;align-items:center}
+.cal-ft .clg i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--t2);
+  vertical-align:middle;margin-right:4px;flex-shrink:0}
+.spacer{flex:1}
+.badge{font-size:10.5px;padding:3px 8px;border-radius:5px;background:var(--panel2);
+  border:1px solid var(--line);color:var(--t2)}
+.badge.ok{color:var(--dn);border-color:rgba(46,170,112,.35)}
+.tbtn{cursor:pointer}
+.tbtn:hover{color:var(--t1);border-color:var(--line2)}
+.userbtn{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;color:var(--t2)}
+.userbtn:hover{color:var(--t1)}
+
+.shell{display:flex;flex:1;min-height:0}
+.rail{width:78px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);padding:10px 0}
+.rail-i{padding:9px 0;text-align:center;color:var(--t3);font-size:11.5px;cursor:pointer;
+  border-left:2px solid transparent}
+.rail-i:hover{color:var(--t2)}
+.rail-i.on{color:var(--t1);background:var(--panel2);border-left-color:var(--acc)}
+main{flex:1;min-width:0;padding:14px;overflow:auto}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.c-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 12px;border-bottom:1px solid var(--line)}
+.c-hd h3{font-size:12px;font-weight:500;color:var(--t1)}
+.c-hd .hint{font-size:10.5px;color:var(--t3)}
+.c-bd{padding:12px}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+.kpi .k{font-size:10.5px;color:var(--t3);margin-bottom:3px;white-space:nowrap}
+.kpi .v{font-size:20px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:10px;color:var(--t3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up{color:var(--up)}.dn{color:var(--dn)}.wn{color:var(--warn)}
+
+.grid2{display:grid;grid-template-columns:1.65fr 1fr;gap:10px;margin-bottom:10px}
+.grid2b{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+
+/* trend */
+.trendwrap{position:relative}
+.trend-note{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:4px;color:var(--t3);font-size:11px;pointer-events:none}
+
+/* ladder */
+.lb{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.lb:last-child{margin-bottom:0}
+.lb .k{width:26px;font-size:10.5px;color:var(--t3);text-align:right;flex-shrink:0}
+.lb .barw{flex:1;height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.lb .bar{height:100%;border-radius:3px}
+.lb .n{width:22px;font-size:10.5px;color:var(--t2);text-align:right;flex-shrink:0}
+
+/* sectors */
+.sec{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:11px}
+.sec .k{width:96px;color:var(--t2);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec .barw{flex:1;height:5px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.sec .bar{height:100%;background:var(--acc);opacity:.75;border-radius:3px}
+.sec .n{width:20px;text-align:right;color:var(--t3);flex-shrink:0}
+
+/* alerts */
+.al{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:11.5px}
+.al:last-child{border-bottom:none}
+.al .tag{flex-shrink:0;font-size:10px;padding:1px 6px;border-radius:4px;height:17px;line-height:15px}
+.al .tx{color:var(--t2);line-height:1.5}
+.al .tx b{color:var(--t1)}
+
+/* table */
+.tbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tab{padding:4px 10px;border-radius:6px;font-size:11.5px;color:var(--t2);cursor:pointer;
+  border:1px solid transparent}
+.tab:hover{color:var(--t1)}
+.tab.on{background:var(--panel2);border-color:var(--line2);color:var(--t1)}
+.tab .c{color:var(--t3);font-size:10.5px;margin-left:3px}
+.srch{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 9px;
+  color:var(--t1);font-size:11.5px;outline:none;width:150px;font-family:inherit}
+.srch:focus{border-color:var(--line2)}
+.tblwrap{overflow-x:auto}
+table.narrow{width:860px;min-width:860px}
+table.narrow{width:860px;min-width:860px}
+table{width:100%;min-width:1140px;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+th{text-align:right;color:var(--t3);font-weight:400;font-size:10.5px;padding:7px 9px;
+  border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;
+  background:var(--panel)}
+th:hover{color:var(--t2)}
+th.l,td.l{text-align:left}
+th.sorted{color:var(--t1)}
+td{padding:6px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--panel2)}
+.col-name{color:var(--t1);text-align:left;display:inline-block;min-width:56px}
+.col-code{color:var(--t3);text-align:left;font-size:10.5px}
+.pill{display:inline-block;padding:0 5px;border-radius:3px;font-size:10px;line-height:16px}
+.p-strong{background:rgba(240,74,74,.14);color:var(--up)}
+.p-mid{background:var(--panel2);color:var(--t3)}
+.p-weak{background:rgba(245,166,35,.13);color:var(--warn)}
+
+/* archive */
+.arc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.arc-i{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 12px;cursor:pointer}
+.arc-i:hover{border-color:var(--line2);background:var(--panel2)}
+.arc-i .d{font-size:13px;font-weight:500;margin-bottom:3px}
+.arc-i .m{font-size:10.5px;color:var(--t3)}
+
+/* modal */
+#ov{position:fixed;inset:0;background:rgba(4,7,12,.78);display:flex;align-items:center;
+  justify-content:center;z-index:50;padding:20px}
+#box{background:var(--panel);border:1px solid var(--line2);border-radius:12px;width:100%;
+  max-width:880px;overflow:hidden}
+#box .h{display:flex;align-items:flex-start;justify-content:space-between;padding:12px 14px;
+  border-bottom:1px solid var(--line)}
+#mName{font-size:14px;font-weight:500}
+#mCode{font-size:11px;color:var(--t3);margin-left:6px}
+#mTags{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.mtag{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--panel2);
+  border:1px solid var(--line);color:var(--t2)}
+#x{cursor:pointer;color:var(--t3);font-size:18px;line-height:1;padding:0 4px}
+#x:hover{color:var(--t1)}
+#kMeta{display:flex;gap:12px;flex-wrap:wrap;padding:7px 14px;font-size:10.5px;color:var(--t3);
+  border-bottom:1px solid var(--line);min-height:30px;align-items:center}
+#kMeta b{color:var(--t1);font-weight:400}
+#cv{width:100%;height:340px;display:block}
+
+.foot{padding:14px 2px 4px;color:var(--t3);font-size:10.5px;line-height:1.9}
+.foot b{color:var(--t3);font-weight:500}
+@media(max-width:900px){
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid2,.grid2b{grid-template-columns:1fr}
+  .rail{width:56px}
+  .dbtn{min-width:104px;font-size:11.5px}
+  .brand-name{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="lg">
+    <div class="lg-brand">
+      <div class="lg-logo">牌</div>
+      <div class="lg-name">牌边国致富记</div>
+    </div>
+    <div class="lg-sub">A股涨停与炸板 · 交易记录</div>
+    <div class="lg-card">
+      <label class="lg-label">账号</label>
+      <input class="lg-input" id="u" autocomplete="username" placeholder="请输入账号" />
+      <label class="lg-label">密码</label>
+      <input class="lg-input" id="p" type="password" autocomplete="current-password" placeholder="请输入密码" />
+      <button class="lg-btn" id="btn">进 入</button>
+      <div class="lg-err" id="err"></div>
+    </div>
+    <div class="lg-foot">本页仅为公开行情数据陈列，不构成任何投资建议。<br>归档页一经生成不再修改。</div>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <div class="top">
+    <div class="brand"><div class="brand-logo">牌</div><div class="brand-name">牌边国致富记</div></div>
+    <div class="dnav">
+      <button id="prev" title="上一个交易日">‹</button>
+      <button class="dbtn" id="dnow" title="选择交易日">--</button>
+      <button id="next" title="下一个交易日">›</button>
+    </div>
+    <span class="badge ok" id="bTrade">交易日</span>
+    <div class="spacer"></div>
+    <span class="badge tbtn" id="themeBtn">浅色</span>
+    <div class="userbtn" id="logout"><span id="whoName"></span><span style="color:var(--t3)">·</span><span>退出</span></div>
+
+    <div class="calpop hide" id="calpop">
+      <div class="cal-hd">
+        <button id="cPrev" title="上个月">‹</button>
+        <b id="cMon">--</b>
+        <button id="cNext" title="下个月">›</button>
+      </div>
+      <div class="calg" id="cGrid"></div>
+      <div class="cal-ft"><span class="clg"><i></i>有档可点</span><span>灰＝无数据</span></div>
+    </div>
+  </div>
+  <div class="shell">
+    <div class="rail">
+      <div class="rail-i on" data-v="today">今日</div>
+      <div class="rail-i" data-v="mood">情绪</div>
+      <div class="rail-i" data-v="archive">归档</div>
+    </div>
+    <main>
+      <section id="v-today"></section>
+      <section id="v-mood" class="hide"></section>
+      <section id="v-archive" class="hide"></section>
+    </main>
+  </div>
+</div>
+
+<div id="ov" class="hide">
+  <div id="box">
+    <div class="h">
+      <div>
+        <div><span id="mName"></span><span id="mCode" class="mono"></span></div>
+        <div id="mTags"></div>
+      </div>
+      <div id="x">×</div>
+    </div>
+    <div id="kMeta"></div>
+    <canvas id="cv"></canvas>
+  </div>
+</div>
+
+<script>
+const KEYRING = "__KEYRING_JSON__";
+
+/* ---------- 基础工具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = n => (n === null || n === undefined || isNaN(n)) ? '--' : (Math.round(n * 100) / 100).toFixed(2);
+const num = n => (n === null || n === undefined || isNaN(n)) ? 0 : n;
+
+function scode() {
+  try { return new URLSearchParams(location.search).get('sharecode') || sessionStorage.getItem('pbg_sc'); }
+  catch (e) { return null; }
+}
+(function initSC() {
+  const sc = new URLSearchParams(location.search).get('sharecode');
+  if (sc) { try { sessionStorage.setItem('pbg_sc', sc); } catch (e) {} }
+})();
+function withSC(h) {
+  const sc = scode();
+  if (!sc) return h;
+  return h + (h.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + encodeURIComponent(sc);
+}
+
+/* ---------- 加解密 ---------- */
+const B64D = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const pack = (ct, tag) => { const a = B64D(ct), b = B64D(tag), o = new Uint8Array(a.length + b.length); o.set(a, 0); o.set(b, a.length); return o; };
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+async function deriveKek(pw, saltB64) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: B64D(saltB64), iterations: 100000, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+}
+async function gcmDec(key, ivB64, ctB64, tagB64) {
+  const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B64D(ivB64), tagLength: 128 }, key, pack(ctB64, tagB64));
+  return dec.decode(out);
+}
+async function unlockWith(user, pw) {
+  const rec = KEYRING[user];
+  if (!rec) throw new Error('账号或密码不正确');
+  const kek = await deriveKek(pw, rec.salt);
+  let kRaw;
+  try { kRaw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: B64D(rec.iv), tagLength: 128 }, kek, pack(rec.ct, rec.tag)); }
+  catch (e) { throw new Error('账号或密码不正确'); }
+  sessionStorage.setItem('pbg_k', btoa(String.fromCharCode(...new Uint8Array(kRaw))));
+  sessionStorage.setItem('pbg_u', user);
+  return kRaw;
+}
+async function contentKey() {
+  const kb = sessionStorage.getItem('pbg_k');
+  if (!kb) return null;
+  return crypto.subtle.importKey('raw', B64D(kb), 'AES-GCM', false, ['decrypt']);
+}
+async function fetchEnc(path, K) {
+  const r = await fetch(withSC(path), { cache: 'no-store' });
+  if (!r.ok) throw new Error('取数失败 ' + r.status);
+  const b = await r.json();
+  return JSON.parse(await gcmDec(K, b.iv, b.ct, b.tag));
+}
+
+/* ---------- 状态 ---------- */
+let DT = [];        // 每日摘要（明文）
+let CUR = null;     // 当前日全量
+let CURD = null;    // 当前日期字符串
+let KL = null;      // K线库
+let view = 'today';
+
+/* ---------- 登录 ---------- */
+async function doLogin() {
+  const u = $('#u').value.trim(), p = $('#p').value.trim(), err = $('#err'), btn = $('#btn');
+  err.textContent = '';
+  if (!u || !p) { err.textContent = '请输入账号与密码'; return; }
+  if (!window.crypto || !crypto.subtle) { err.textContent = '当前访问方式不支持加密，请使用 https 链接'; return; }
+  btn.disabled = true; btn.textContent = '验证中…';
+  try {
+    await unlockWith(u, p);
+    await boot(u);
+  } catch (e) {
+    err.textContent = e.message || '登录失败';
+    btn.disabled = false; btn.textContent = '进 入';
+  }
+}
+$('#btn').addEventListener('click', doLogin);
+$('#p').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('#u').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('#logout').addEventListener('click', () => {
+  sessionStorage.removeItem('pbg_k'); sessionStorage.removeItem('pbg_u');
+  location.reload();
+});
+
+/* ---------- 启动 ---------- */
+async function boot(user) {
+  $('#login').classList.add('hide');
+  $('#app').classList.remove('hide');
+  $('#whoName').textContent = user;
+  const K = await contentKey();
+  const r = await fetch(withSC('d/index.json'), { cache: 'no-store' });
+  DT = await r.json();
+  DT.sort((a, b) => a.d < b.d ? -1 : 1);
+  CURD = DT[DT.length - 1].d;
+  await loadDay(CURD);
+  renderAll();
+}
+
+async function loadDay(d) {
+  const K = await contentKey();
+  CUR = await fetchEnc('d/full/' + d + '.json', K);
+  CURD = d;
+}
+
+/* ---------- 渲染 ---------- */
+function renderAll() { renderTop(); renderToday(); renderMood(); renderArchive(); }
+
+function localToday() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function renderTop() {
+  const i = DT.findIndex(x => x.d === CURD);
+  const t = DT[i] || {};
+  $('#dnow').innerHTML = `<b>${CURD}</b> <span>${t.wd || ''}</span><i class="car">▼</i>`;
+  const today = localToday();
+  $('#bTrade').textContent = CURD === today ? '已收盘' : '历史';
+  $('#bTrade').className = CURD === today ? 'badge ok' : 'badge';
+  const atFirst = i <= 0, atLast = i >= DT.length - 1;
+  $('#prev').style.opacity = atFirst ? .35 : 1;
+  $('#prev').style.cursor = atFirst ? 'default' : 'pointer';
+  $('#next').style.opacity = atLast ? .35 : 1;
+  $('#next').style.cursor = atLast ? 'default' : 'pointer';
+  $('#prev').onclick = () => { if (!atFirst) gotoDay(DT[i - 1].d); };
+  $('#next').onclick = () => { if (!atLast) gotoDay(DT[i + 1].d); };
+  if (!$('#calpop').classList.contains('hide')) renderCal();
+}
+async function gotoDay(d) {
+  if (d === CURD) { closeCal(); return; }
+  await loadDay(d);
+  closeCal();
+  renderAll();
+  switchView('today');
+}
+
+/* ---------- 月历 ---------- */
+const WEEK = ['一', '二', '三', '四', '五', '六', '日'];
+let calY = 0, calM = 0;   // calM 为 0 基
+
+function closeCal() {
+  $('#calpop').classList.add('hide');
+  $('#dnow').classList.remove('open');
+}
+function toggleCal() {
+  if ($('#calpop').classList.contains('hide')) openCal(); else closeCal();
+}
+function openCal() {
+  const [y, m] = CURD.split('-').map(Number);
+  calY = y; calM = m - 1;
+  const btn = $('#dnow'), pop = $('#calpop');
+  pop.classList.remove('hide');
+  btn.classList.add('open');
+  renderCal();
+  // 浮层左缘对齐日期按钮，右侧不越过容器
+  const topW = pop.parentElement.clientWidth;
+  let left = btn.offsetLeft - 26;
+  left = Math.max(8, Math.min(left, topW - 292));
+  pop.style.left = left + 'px';
+}
+
+function renderCal() {
+  const set = new Set(DT.map(x => x.d));
+  $('#cMon').textContent = `${calY} 年 ${calM + 1} 月`;
+  const first = new Date(calY, calM, 1);
+  const days = new Date(calY, calM + 1, 0).getDate();
+  let lead = first.getDay() - 1; if (lead < 0) lead = 6;   // 周一开头
+  const today = localToday();
+  let h = WEEK.map(w => `<div class="cw">${w}</div>`).join('');
+  for (let k = 0; k < lead; k++) h += '<div class="cd"></div>';
+  for (let d = 1; d <= days; d++) {
+    const key = `${calY}-${String(calM + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const has = set.has(key), sel = key === CURD, tod = key === today;
+    h += `<div class="cd${has ? ' has' : ''}${sel ? ' sel' : ''}${tod && !sel ? ' tod' : ''}"
+      data-d="${has ? key : ''}">${d}${has ? '<span class="dt"></span>' : ''}</div>`;
+  }
+  const g = $('#cGrid');
+  g.innerHTML = h;
+  g.querySelectorAll('.cd.has').forEach(el => {
+    el.onclick = () => { gotoDay(el.dataset.d); };
+  });
+  // 翻月边界：只在有档的月份区间内
+  const minS = DT[0].d.slice(0, 7), maxS = DT[DT.length - 1].d.slice(0, 7);
+  const curS = `${calY}-${String(calM + 1).padStart(2, '0')}`;
+  const lock = (el, off) => { el.style.opacity = off ? .3 : 1; el.style.cursor = off ? 'default' : 'pointer'; };
+  lock($('#cPrev'), curS <= minS);
+  lock($('#cNext'), curS >= maxS);
+}
+
+$('#dnow').addEventListener('click', e => { e.stopPropagation(); toggleCal(); });
+$('#cPrev').addEventListener('click', e => {
+  e.stopPropagation();
+  const minS = DT[0].d.slice(0, 7), curS = `${calY}-${String(calM + 1).padStart(2, '0')}`;
+  if (curS <= minS) return;
+  calM--; if (calM < 0) { calM = 11; calY--; }
+  renderCal();
+});
+$('#cNext').addEventListener('click', e => {
+  e.stopPropagation();
+  const maxS = DT[DT.length - 1].d.slice(0, 7), curS = `${calY}-${String(calM + 1).padStart(2, '0')}`;
+  if (curS >= maxS) return;
+  calM++; if (calM > 11) { calM = 0; calY++; }
+  renderCal();
+});
+document.addEventListener('click', e => {
+  const pop = $('#calpop');
+  if (pop.classList.contains('hide')) return;
+  if (pop.contains(e.target) || $('#dnow').contains(e.target)) return;
+  closeCal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCal(); });
+
+function switchView(v) {
+  view = v;
+  document.querySelectorAll('.rail-i').forEach(el => el.classList.toggle('on', el.dataset.v === v));
+  ['today', 'mood', 'archive'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== v));
+}
+
+/* --- 今日 --- */
+function renderToday() {
+  const S = CUR.sum, zt = S.zt, zb = S.zb;
+  const first = zt.filter(r => r.lbc === 1).length;
+  const zbr = zt.length + zb.length ? (zb.length / (zt.length + zb.length) * 100) : 0;
+  const topFund = zt.slice().sort((a, b) => b.fund - a.fund)[0] || {};
+  const topLb = zt.slice().sort((a, b) => b.lbc - a.lbc)[0] || {};
+  const dtKnown = typeof S.dt === 'number';
+  const down = dtKnown ? S.dt : 0;
+
+  const kpis = [
+    { k: '涨停家数', v: zt.length, cls: 'up', s: `首板 ${first} · 连板 ${zt.length - first}` },
+    { k: '炸板家数', v: zb.length, cls: '', s: `炸板率 ${zbr.toFixed(1)}%` },
+    { k: '最高连板', v: topLb.lbc || 0, cls: 'wn', s: topLb.n || '--' },
+    { k: '封单最大', v: fmt(topFund.fund) + '亿', cls: '', s: topFund.n || '--', small: 1 },
+    { k: '跌停家数', v: dtKnown ? down : '—', cls: down ? 'dn' : '', s: dtKnown ? (down ? '有跌停' : '无') : '当日未采集' },
+    { k: '成交额', v: fmt(S.amt || 0) + '亿', cls: '', s: '涨停股合计', small: 1 }
+  ];
+
+  // 补齐最高板到首板的所有层级，缺失层显示 0，让「断层」在图上可见
+  const lbMap = new Map(S.ladder);
+  const topK = Math.max(...S.ladder.map(x => x[0]), 1);
+  const lb = [];
+  for (let k = topK; k >= 1; k--) lb.push([k, lbMap.get(k) || 0]);
+  const maxCnt = Math.max(...lb.map(x => x[1]), 1);
+  const lbHtml = lb.map(([k, v]) => {
+    const w = v === 0 ? 0 : Math.max(v / maxCnt * 100, 1.5);
+    const op = k >= 4 ? 1 : k >= 2 ? .8 : .55;
+    return `<div class="lb"${v === 0 ? ' style="opacity:.4"' : ''}><div class="k">${k === 1 ? '首板' : k + '板'}</div>
+      <div class="barw"><div class="bar" style="width:${w}%;background:var(--acc);opacity:${op}"></div></div>
+      <div class="n">${v}</div></div>`;
+  }).join('');
+
+  const secMax = Math.max(...S.hyzt.map(x => x[1]), 1);
+  const secHtml = S.hyzt.slice(0, 10).map(([k, v]) => `<div class="sec"><div class="k">${esc(k)}</div>
+    <div class="barw"><div class="bar" style="width:${v / secMax * 100}%"></div></div>
+    <div class="n">${v}</div></div>`).join('');
+
+  const alerts = S.alerts.length ? S.alerts.map(a => `<div class="al">
+    <span class="tag" style="background:${a.lv === 2 ? 'rgba(240,74,74,.15);color:var(--up)' : 'rgba(245,166,35,.14);color:var(--warn)'}">${esc(a.tag)}</span>
+    <span class="tx"><b>${esc(a.n)}</b> ${esc(a.t)}</span></div>`).join('')
+    : '<div class="al"><span class="tx" style="color:var(--t3)">今日无异常标记</span></div>';
+
+  $('#v-today').innerHTML = `
+  <div class="kpis">${kpis.map(k => `<div class="kpi"><div class="k">${k.k}</div>
+    <div class="v ${k.cls}" style="${k.small ? 'font-size:17px' : ''}">${k.v}</div>
+    <div class="s" title="${esc(k.s)}">${esc(k.s)}</div></div>`).join('')}</div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="c-hd"><h3>情绪趋势</h3><span class="hint">涨停家数 / 炸板率 · 近 20 个交易日</span></div>
+      <div class="c-bd"><div class="trendwrap" id="trendWrap"></div></div>
+    </div>
+    <div class="card">
+      <div class="c-hd"><h3>连板梯队</h3><span class="hint">连板天梯 · 今日</span></div>
+      <div class="c-bd">${lbHtml}</div>
+    </div>
+  </div>
+
+  <div class="grid2b">
+    <div class="card">
+      <div class="c-hd"><h3>封板时间分布</h3><span class="hint">首次封板时间 · 首板 / 连板</span></div>
+      <div class="c-bd"><div id="timeDist"></div></div>
+    </div>
+    <div class="card">
+      <div class="c-hd"><h3>行业热度</h3><span class="hint">涨停股所属行业 · 前 10</span></div>
+      <div class="c-bd">${secHtml}</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="c-hd"><h3>异常标记</h3><span class="hint">按规则自动生成 · 非投资建议</span></div>
+    <div class="c-bd" style="padding:4px 12px">${alerts}</div>
+  </div>
+
+  <div class="card">
+    <div class="c-hd">
+      <div class="tbar">
+        <span class="tab on" data-tab="zt">涨停 <span class="c">${zt.length}</span></span>
+        <span class="tab" data-tab="zb">炸板 <span class="c">${zb.length}</span></span>
+      </div>
+      <div class="tbar">
+        <span class="tab on" data-flt="all">全部</span>
+        <span class="tab" data-flt="multi">2板及以上</span>
+        <span class="tab" data-flt="first">首板</span>
+        <span class="tab" data-flt="strong">强封</span>
+        <input class="srch" id="srch" placeholder="代码 / 名称 / 行业" />
+      </div>
+    </div>
+    <div class="tblwrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  </div>
+
+  <div class="foot">
+    <b>口径</b>：涨停池、炸板池取自东方财富公开行情接口，收盘后快照；K 线为前复权、近 90 个交易日。<br>
+    <b>强弱</b>：强＝炸板 0 次且首封 ≤ 09:35 且封单占流通比 ≥ 1%；弱＝炸板 ≥ 3 次或封单占比 < 0.2%；其余为中。此为本页自定规则，非交易所披露。<br>
+    <b>声明</b>：本页仅为公开行情数据陈列，不构成任何投资建议。
+  </div>`;
+
+  drawTrend();
+  drawTimeDist();
+  bindTabs();
+  renderTable();
+}
+
+/* 趋势图：固定 20 槽位，右对齐，随时间生长 */
+function drawTrend() {
+  const box = $('#trendWrap');
+  const W = box.clientWidth || 520, H = 150;
+  const pts = DT.slice(-20);
+  const cvs = document.createElement('canvas');
+  const dpr = window.devicePixelRatio || 1;
+  cvs.width = W * dpr; cvs.height = H * dpr;
+  cvs.style.width = W + 'px'; cvs.style.height = H + 'px'; cvs.style.display = 'block';
+  box.innerHTML = ''; box.appendChild(cvs);
+  const g = cvs.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.documentElement);
+  const cLine = cs.getPropertyValue('--line').trim(), cT3 = cs.getPropertyValue('--t3').trim();
+  const cUp = cs.getPropertyValue('--up').trim(), cBlue = '#4c8dff', cWarn = cs.getPropertyValue('--warn').trim();
+
+  const padL = 26, padR = 8, padT = 10, padB = 26;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const slot = pw / 20, bw = slot * 0.52;
+  const maxZt = Math.max(...DT.map(x => x.zt), 10);
+  const maxR = 100;
+  const yZ = v => padT + ph - v / maxZt * ph;
+  const yR = v => padT + ph - v / maxR * ph;
+
+  g.strokeStyle = cLine; g.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const y = padT + ph * i / 3;
+    g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + pw, y); g.stroke();
+  }
+  g.fillStyle = cT3; g.font = '9.5px -apple-system,sans-serif'; g.textAlign = 'right';
+  for (let i = 0; i <= 3; i++) {
+    const v = Math.round(maxZt * (3 - i) / 3);
+    g.fillText(v, padL - 5, padT + ph * i / 3 + 3);
+  }
+
+  const start = 20 - pts.length;
+  pts.forEach((p, k) => {
+    const x = padL + (start + k) * slot + slot / 2;
+    const y = yZ(p.zt);
+    g.fillStyle = cUp; g.globalAlpha = .82;
+    g.fillRect(x - bw / 2, y, bw, padT + ph - y);
+    g.globalAlpha = 1;
+  });
+
+  g.beginPath(); g.strokeStyle = cBlue; g.lineWidth = 1.5;
+  let started = false;
+  pts.forEach((p, k) => {
+    const x = padL + (start + k) * slot + slot / 2, y = yR(p.zbr);
+    if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y);
+  });
+  g.stroke();
+  pts.forEach((p, k) => {
+    const x = padL + (start + k) * slot + slot / 2, y = yR(p.zbr);
+    g.beginPath(); g.fillStyle = cBlue; g.arc(x, y, 2, 0, 7); g.fill();
+  });
+
+  g.textAlign = 'center'; g.fillStyle = cT3; g.font = '9.5px -apple-system,sans-serif';
+  pts.forEach((p, k) => {
+    if (pts.length > 8 && k % 2 !== 0 && k !== pts.length - 1) return;
+    const x = padL + (start + k) * slot + slot / 2;
+    g.fillText(p.d.slice(5), x, H - 8);
+  });
+
+  if (pts.length < 20) {
+    g.strokeStyle = cLine; g.setLineDash([2, 3]);
+    g.beginPath(); g.moveTo(padL + (start) * slot, padT); g.lineTo(padL + (start) * slot, padT + ph); g.stroke();
+    g.setLineDash([]);
+  }
+  if (pts.length < 3) {
+    g.fillStyle = cT3; g.font = '10.5px -apple-system,sans-serif'; g.textAlign = 'left';
+    g.fillText(`已收录 ${pts.length} 个交易日，形态需累积后显现`, padL + 6, padT + ph / 2);
+  }
+
+  const note = document.createElement('div');
+  note.style.cssText = 'display:flex;gap:14px;margin-top:6px;font-size:10px;color:' + cT3;
+  note.innerHTML = `<span><i style="display:inline-block;width:6px;height:6px;background:${cUp};border-radius:1px;margin-right:4px"></i>涨停家数</span>
+    <span><i style="display:inline-block;width:9px;height:1.5px;background:${cBlue};vertical-align:2px;margin-right:4px"></i>炸板率</span>
+    <span style="margin-left:auto">已收录 ${DT.length} 个交易日</span>`;
+  box.appendChild(note);
+}
+
+/* 封板时间分布 */
+function drawTimeDist() {
+  const zt = CUR.sum.zt;
+  const buckets = [
+    ['09:25', 0, 925], ['09:30', 930, 1000], ['10:00', 1000, 1030],
+    ['10:30', 1030, 1100], ['11:00', 1100, 1130], ['13:00', 1300, 1330],
+    ['13:30', 1330, 1400], ['14:00', 1400, 1430], ['14:30', 1430, 1500]
+  ];
+  const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 100 + m; };
+  const rows = buckets.map(([lab, a, b]) => {
+    const inb = zt.filter(r => { const t = toMin(r.fbt); return t >= a && t < b; });
+    return { lab, first: inb.filter(r => r.lbc === 1).length, multi: inb.filter(r => r.lbc > 1).length };
+  });
+  const max = Math.max(...rows.map(r => r.first + r.multi), 1);
+  const H = 150, W = $('#timeDist').clientWidth || 400;
+  const cvs = document.createElement('canvas');
+  const dpr = window.devicePixelRatio || 1;
+  cvs.width = W * dpr; cvs.height = H * dpr;
+  cvs.style.width = W + 'px'; cvs.style.height = H + 'px'; cvs.style.display = 'block';
+  $('#timeDist').innerHTML = ''; $('#timeDist').appendChild(cvs);
+  const g = cvs.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.documentElement);
+  const cLine = cs.getPropertyValue('--line').trim(), cT3 = cs.getPropertyValue('--t3').trim();
+  const cUp = cs.getPropertyValue('--up').trim(), cWarn = cs.getPropertyValue('--warn').trim();
+  const padL = 4, padR = 4, padT = 8, padB = 34;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const slot = pw / rows.length, bw = slot * 0.56;
+
+  g.strokeStyle = cLine;
+  for (let i = 0; i <= 2; i++) { const y = padT + ph * i / 2; g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + pw, y); g.stroke(); }
+
+  rows.forEach((r, k) => {
+    const x = padL + k * slot + slot / 2;
+    const h1 = r.first / max * ph, h2 = r.multi / max * ph;
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    g.fillStyle = cUp; g.globalAlpha = isLight ? .62 : .45;
+    g.fillRect(x - bw / 2, padT + ph - h1, bw, h1);
+    g.globalAlpha = 1;
+    if (h2 > 0) { g.fillStyle = cWarn; g.fillRect(x - bw / 2, padT + ph - h1 - h2, bw, h2); }
+    if (r.first + r.multi > 0) {
+      g.fillStyle = cT3; g.font = '9.5px -apple-system,sans-serif'; g.textAlign = 'center';
+      g.fillText(r.first + r.multi, x, padT + ph - h1 - h2 - 3);
+    }
+    g.save();
+    g.translate(x, H - 22); g.rotate(-Math.PI / 5);
+    g.fillStyle = cT3; g.font = '8.5px -apple-system,sans-serif'; g.textAlign = 'right';
+    g.fillText(r.lab, 0, 0);
+    g.restore();
+  });
+
+  const note = document.createElement('div');
+  note.style.cssText = 'display:flex;gap:14px;margin-top:2px;font-size:10px;color:' + cT3;
+  note.innerHTML = `<span><i style="display:inline-block;width:6px;height:6px;background:${cUp};opacity:.45;border-radius:1px;margin-right:4px"></i>首板</span>
+    <span><i style="display:inline-block;width:6px;height:6px;background:${cWarn};border-radius:1px;margin-right:4px"></i>连板</span>`;
+  $('#timeDist').appendChild(note);
+}
+
+/* --- 表格 --- */
+let tab = 'zt', flt = 'all', q = '', sortKey = null, sortDir = -1;
+function bindTabs() {
+  document.querySelectorAll('#v-today .tab[data-tab]').forEach(el => {
+    el.onclick = () => {
+      document.querySelectorAll('#v-today .tab[data-tab]').forEach(x => x.classList.toggle('on', x === el));
+      tab = el.dataset.tab; renderTable();
+    };
+  });
+  document.querySelectorAll('#v-today .tab[data-flt]').forEach(el => {
+    el.onclick = () => {
+      document.querySelectorAll('#v-today .tab[data-flt]').forEach(x => x.classList.toggle('on', x === el));
+      flt = el.dataset.flt; renderTable();
+    };
+  });
+  $('#srch').oninput = e => { q = e.target.value.trim(); renderTable(); };
+}
+
+const COLS_ZT = [
+  ['c', '代码', 'l', r => `<span class="col-code mono">${r.c}</span>`],
+  ['n', '名称', 'l', r => `<span class="col-name">${esc(r.n)}</span>`],
+  ['lbc', '连板', 'r', r => r.lbc > 1 ? `<b class="wn">${r.lbc}</b>` : '<span style="color:var(--t3)">1</span>'],
+  ['zdp', '涨幅', 'r', r => `<span class="up">+${fmt(r.zdp)}</span>`],
+  ['p', '收盘', 'r', r => fmt(r.p)],
+  ['fbt', '首封', 'r', r => `<span style="color:${r.fbt >= '14:30' ? 'var(--warn)' : 'var(--t2)'}">${r.fbt}</span>`],
+  ['zbc', '炸板', 'r', r => r.zbc ? `<span style="color:${r.zbc >= 3 ? 'var(--warn)' : 'var(--t2)'}">${r.zbc} 次</span>` : '<span style="color:var(--t3)">0</span>'],
+  ['fund', '封单', 'r', r => `${fmt(r.fund)} 亿`],
+  ['ratio', '封单占比', 'r', r => `<span style="color:${r.ratio < 0.2 ? 'var(--warn)' : 'var(--t2)'}">${fmt(r.ratio)}%</span>`],
+  ['hs', '换手', 'r', r => `${fmt(r.hs)}%`],
+  ['amt', '成交额', 'r', r => fmt(r.amt)],
+  ['ltsz', '流通', 'r', r => fmt(r.ltsz)],
+  ['hy', '行业', 'l', r => `<span style="color:var(--t3)">${esc(r.hy)}</span>`],
+  ['grade', '强弱', 'r', r => `<span class="pill ${r.grade === '强' ? 'p-strong' : r.grade === '弱' ? 'p-weak' : 'p-mid'}">${r.grade}</span>`]
+];
+const COLS_ZB = [
+  ['c', '代码', 'l', r => `<span class="col-code mono">${r.c}</span>`],
+  ['n', '名称', 'l', r => `<span class="col-name">${esc(r.n)}</span>`],
+  ['zdp', '涨幅', 'r', r => `<span class="${r.zdp >= 0 ? 'up' : 'dn'}">${r.zdp >= 0 ? '+' : ''}${fmt(r.zdp)}</span>`],
+  ['p', '收盘', 'r', r => fmt(r.p)],
+  ['ztp', '涨停价', 'r', r => fmt(r.ztp)],
+  ['fall', '离涨停', 'r', r => `<span class="dn">${fmt(r.fall)}%</span>`],
+  ['fbt', '首封', 'r', r => r.fbt || '--'],
+  ['zbc', '炸板', 'r', r => `${r.zbc} 次`],
+  ['zf', '振幅', 'r', r => `${fmt(r.zf)}%`],
+  ['hs', '换手', 'r', r => `${fmt(r.hs)}%`],
+  ['amt', '成交额', 'r', r => fmt(r.amt)],
+  ['ltsz', '流通', 'r', r => fmt(r.ltsz)],
+  ['hy', '行业', 'l', r => `<span style="color:var(--t3)">${esc(r.hy)}</span>`]
+];
+
+function renderTable() {
+  if (!CUR) return;
+  const cols = tab === 'zt' ? COLS_ZT : COLS_ZB;
+  let rows = (tab === 'zt' ? CUR.sum.zt : CUR.sum.zb).slice();
+  if (tab === 'zt') {
+    if (flt === 'multi') rows = rows.filter(r => r.lbc > 1);
+    if (flt === 'first') rows = rows.filter(r => r.lbc === 1);
+    if (flt === 'strong') rows = rows.filter(r => r.grade === '强');
+  }
+  if (q) rows = rows.filter(r => (r.c + r.n + r.hy).toLowerCase().includes(q.toLowerCase()));
+  if (sortKey) {
+    rows.sort((a, b) => {
+      const x = a[sortKey], y = b[sortKey];
+      if (typeof x === 'number' && typeof y === 'number') return (x - y) * sortDir;
+      return String(x).localeCompare(String(y)) * sortDir;
+    });
+  } else if (tab === 'zt') rows.sort((a, b) => b.lbc - a.lbc || b.fund - a.fund);
+  else rows.sort((a, b) => a.zdp - b.zdp);
+
+  $('#th').innerHTML = '<tr>' + cols.map(([k, lab, al]) =>
+    `<th class="${al === 'l' ? 'l' : ''} ${sortKey === k ? 'sorted' : ''}" data-k="${k}">${lab}${sortKey === k ? (sortDir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('') + '</tr>';
+  $('#tb').innerHTML = rows.map(r => '<tr data-c="' + r.c + '">' + cols.map(([k, , al, f]) =>
+    `<td class="${al === 'l' ? 'l' : ''}">${f(r)}</td>`).join('') + '</tr>').join('')
+    || `<tr><td colspan="${cols.length}" style="text-align:center;color:var(--t3);padding:24px">无匹配</td></tr>`;
+
+  document.querySelectorAll('#th th').forEach(th => {
+    th.onclick = () => {
+      const k = th.dataset.k;
+      if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = -1; }
+      renderTable();
+    };
+  });
+  document.querySelectorAll('#tb tr[data-c]').forEach(tr => {
+    tr.onclick = () => openK(tr.dataset.c);
+  });
+}
+
+/* --- 情绪 --- */
+function renderMood() {
+  const n = DT.length;
+  const last = DT[n - 1] || {};
+  const rowsHtml = DT.slice().reverse().map(x => `<tr>
+    <td class="l"><b>${x.d}</b></td><td>${x.zt}</td><td>${x.zb}</td>
+    <td>${fmt(x.zbr)}%</td><td>${x.max}</td>
+    <td>${x.avg != null ? fmt(x.avg) : '--'}</td></tr>`).join('');
+  $('#v-mood').innerHTML = `
+  <div class="card" style="margin-bottom:10px">
+    <div class="c-hd"><h3>市场情绪</h3><span class="hint">涨停家数 · 炸板率 · 最高连板</span></div>
+    <div class="c-bd"><div id="moodChart"></div></div>
+  </div>
+  <div class="card">
+    <div class="c-hd"><h3>每日指标</h3><span class="hint">共 ${n} 个交易日</span></div>
+    <div class="tblwrap"><table class="narrow">
+      <thead><tr><th class="l">日期</th><th>涨停</th><th>炸板</th><th>炸板率</th><th>最高板</th><th>封板均时</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="c-hd"><h3>指标定义</h3><span class="hint">口径说明</span></div>
+    <div class="c-bd" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;font-size:11.5px;color:var(--t2);line-height:1.7">
+      <div><b style="color:var(--t1)">涨停家数</b><br>收盘封住涨停的个股数量，不含新股与无涨跌幅限制标的。</div>
+      <div><b style="color:var(--t1)">炸板率</b><br>炸板数 ÷（涨停数 + 炸板数）。衡量封板意愿，越高说明承接越弱。</div>
+      <div><b style="color:var(--t1)">最高连板</b><br>当日连板梯队的天花板。高度决定题材想象空间与接力意愿。</div>
+      <div><b style="color:var(--t1)">封板均时</b><br>当日涨停股首次封板的平均时间。越早说明资金越坚决。</div>
+    </div>
+  </div>
+  <div class="foot"><b>说明</b>：趋势数据自首次上线起逐日累积，不回溯。每个交易日收盘后追加一条，仅收录实际采集到的交易日。<br>
+  <b>声明</b>：本页仅为公开行情数据陈列，不构成任何投资建议。</div>`;
+  drawMood();
+}
+function drawMood() {
+  const box = $('#moodChart');
+  const W = box.clientWidth || 800, H = 260;
+  const cvs = document.createElement('canvas');
+  const dpr = window.devicePixelRatio || 1;
+  cvs.width = W * dpr; cvs.height = H * dpr;
+  cvs.style.width = W + 'px'; cvs.style.height = H + 'px'; cvs.style.display = 'block';
+  box.innerHTML = ''; box.appendChild(cvs);
+  const g = cvs.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.documentElement);
+  const cLine = cs.getPropertyValue('--line').trim(), cT3 = cs.getPropertyValue('--t3').trim();
+  const cUp = cs.getPropertyValue('--up').trim(), cBlue = '#4c8dff', cWarn = cs.getPropertyValue('--warn').trim();
+  const padL = 32, padR = 34, padT = 14, padB = 30;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const pts = DT.slice(-40);
+  const maxZt = Math.max(...DT.map(x => x.zt), 10);
+  const slot = pw / Math.max(pts.length, 20);
+  const bw = Math.min(slot * 0.5, 22);
+
+  g.strokeStyle = cLine; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const y = padT + ph * i / 4; g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + pw, y); g.stroke(); }
+  g.fillStyle = cT3; g.font = '10px -apple-system,sans-serif';
+  g.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) g.fillText(Math.round(maxZt * (4 - i) / 4), padL - 6, padT + ph * i / 4 + 3);
+  g.textAlign = 'left';
+  for (let i = 0; i <= 4; i++) g.fillText(Math.round(100 * (4 - i) / 4) + '%', padL + pw + 6, padT + ph * i / 4 + 3);
+
+  const start = Math.max(20, pts.length) - pts.length;
+  pts.forEach((p, k) => {
+    const x = padL + (start + k) * slot + slot / 2;
+    const h = p.zt / maxZt * ph;
+    g.fillStyle = cUp; g.globalAlpha = .78;
+    g.fillRect(x - bw / 2, padT + ph - h, bw, h);
+    g.globalAlpha = 1;
+    if (p.max >= 5) { g.fillStyle = cWarn; g.beginPath(); g.arc(x, padT + ph - h - 8, 2.5, 0, 7); g.fill(); }
+  });
+  g.beginPath(); g.strokeStyle = cBlue; g.lineWidth = 1.6;
+  pts.forEach((p, k) => {
+    const x = padL + (start + k) * slot + slot / 2, y = padT + ph - p.zbr / 100 * ph;
+    k ? g.lineTo(x, y) : g.moveTo(x, y);
+  });
+  g.stroke();
+
+  g.textAlign = 'center'; g.fillStyle = cT3; g.font = '9.5px -apple-system,sans-serif';
+  pts.forEach((p, k) => {
+    if (pts.length > 10 && k % 2 && k !== pts.length - 1) return;
+    g.fillText(p.d.slice(5), padL + (start + k) * slot + slot / 2, H - 9);
+  });
+
+  if (pts.length < 3) {
+    g.fillStyle = cT3; g.font = '11px -apple-system,sans-serif'; g.textAlign = 'center';
+    g.fillText('数据点不足，形态需累积数个交易日后显现', padL + pw / 2, padT + ph / 2 + 30);
+  }
+  const note = document.createElement('div');
+  note.style.cssText = 'display:flex;gap:16px;margin-top:6px;font-size:10.5px;color:' + cT3;
+  note.innerHTML = `<span><i style="display:inline-block;width:7px;height:7px;background:${cUp};border-radius:1px;margin-right:4px"></i>涨停家数</span>
+    <span><i style="display:inline-block;width:10px;height:1.5px;background:${cBlue};vertical-align:2px;margin-right:4px"></i>炸板率（右轴）</span>
+    <span><i style="display:inline-block;width:5px;height:5px;background:${cWarn};border-radius:50%;margin-right:4px"></i>出现 5 板以上</span>`;
+  box.appendChild(note);
+}
+
+/* --- 归档 --- */
+function renderArchive() {
+  const rows = DT.slice().reverse().map(x => `<tr data-d="${x.d}">
+    <td class="l"><b>${x.d}</b> <span style="color:var(--t3);font-size:10.5px">${x.wd || ''}</span></td>
+    <td>${x.zt}</td><td>${x.zb}</td><td>${fmt(x.zbr)}%</td><td>${x.max}</td>
+    <td>${fmt(x.amt)}</td><td>${x.avg != null ? fmt(x.avg) : '--'}</td>
+    <td class="l" style="color:var(--t3)">打开 →</td></tr>`).join('');
+  $('#v-archive').innerHTML = `<div class="card" style="margin-bottom:10px">
+    <div class="c-hd"><h3>归档</h3><span class="hint">共 ${DT.length} 个交易日 · 一经生成不再修改</span></div>
+    <div class="tblwrap"><table class="narrow">
+      <thead><tr><th class="l">日期</th><th>涨停</th><th>炸板</th><th>炸板率</th><th>最高板</th><th>成交额(亿)</th><th>封板均时</th><th class="l">查看</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+  </div>
+  <div class="foot"><b>声明</b>：本页仅为公开行情数据陈列，不构成任何投资建议。<br>
+  <b>存档</b>：每个交易日生成一份，历史版本不改写；点任意一行可回看当日明细。</div>`;
+  document.querySelectorAll('#v-archive tr[data-d]').forEach(tr => {
+    tr.onclick = () => gotoDay(tr.dataset.d);
+  });
+}
+
+/* --- K 线 --- */
+let cv, ctx2, curRows = null, hover = -1;
+async function openK(code) {
+  const info = (CUR.sum.zt.find(r => r.c === code)) || (CUR.sum.zb.find(r => r.c === code));
+  if (!info) return;
+  if (!KL) {
+    try { const K = await contentKey(); KL = await fetchEnc('k/klines.json', K); }
+    catch (e) { alert('K 线数据加载失败：' + e.message); return; }
+  }
+  curRows = KL.series[code] || null;
+  hover = -1;
+  $('#mName').textContent = info.n;
+  $('#mCode').textContent = code;
+  const tags = [];
+  if ('lbc' in info) {
+    tags.push(`连板 <b>${info.lbc}</b>`);
+    tags.push(`封单 <b>${fmt(info.fund)}</b> 亿`);
+    tags.push(`炸板 <b>${info.zbc}</b> 次`);
+    tags.push(`首封 <b>${info.fbt}</b>`);
+  } else {
+    tags.push(`离涨停 <b>${fmt(info.fall)}%</b>`);
+    tags.push(`炸板 <b>${info.zbc}</b> 次`);
+  }
+  tags.push(esc(info.hy));
+  $('#mTags').innerHTML = tags.map(t => `<span class="mtag">${t}</span>`).join('');
+  $('#ov').classList.remove('hide');
+  cv = $('#cv');
+  cv.width = cv.clientWidth; cv.height = 340;
+  if (!curRows) {
+    $('#kMeta').innerHTML = '<span style="color:var(--t3)">该股无 K 线数据</span>';
+    return;
+  }
+  const kLast = KL.dates[KL.dates.length - 1] || '';
+  $('#kMeta').innerHTML = (kLast && kLast < CURD)
+    ? `<span style="color:var(--warn)">K 线数据截至 <b>${kLast}</b>，${CURD} 未更新</span>`
+    : '';
+  draw();
+}
+$('#x').onclick = () => $('#ov').classList.add('hide');
+$('#ov').onclick = e => { if (e.target.id === 'ov') $('#ov').classList.add('hide'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').classList.add('hide'); });
+
+function maAt(arr, i, n) {
+  if (i < n - 1) return null;
+  let s = 0;
+  for (let k = i - n + 1; k <= i; k++) { const r = arr[k]; if (!r) return null; s += r[1]; }
+  return s / n;
+}
+function draw() {
+  if (!curRows) return;
+  const cs = getComputedStyle(document.documentElement);
+  const cLine = cs.getPropertyValue('--line').trim(), cT3 = cs.getPropertyValue('--t3').trim();
+  const cUp = '#d92b2b', cDn = '#08875d';
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight || 340;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+
+  const padL = 10, padR = 56, padT = 8, padB = 18;
+  const bodyH = H - padT - padB;
+  const volH = Math.round(bodyH * 0.20), gap = 12;
+  const priceH = bodyH - volH - gap, plotW = W - padL - padR;
+
+  const idxs = []; let hi = -1e9, lo = 1e9, maxV = 0;
+  curRows.forEach((r, i) => {
+    if (!r) return;
+    idxs.push(i);
+    if (r[2] > hi) hi = r[2];
+    if (r[3] < lo) lo = r[3];
+    if (r[4] > maxV) maxV = r[4];
+  });
+  if (!idxs.length) return;
+  const n = idxs.length, step = plotW / n, cw = Math.max(step * 0.62, 1.2);
+
+  let pHi = hi, pLo = lo;
+  [5, 10, 20].forEach(m => idxs.forEach(i => {
+    const v = maAt(curRows, i, m);
+    if (v !== null) { if (v > pHi) pHi = v; if (v < pLo) pLo = v; }
+  }));
+  const pad = (pHi - pLo) * 0.06 || 0.1;
+  pHi += pad; pLo -= pad;
+  const yOf = p => padT + (pHi - p) / (pHi - pLo) * priceH;
+
+  g.strokeStyle = cLine; g.lineWidth = 1;
+  g.font = '10px -apple-system,sans-serif'; g.fillStyle = cT3; g.textAlign = 'left';
+  for (let k = 0; k <= 4; k++) {
+    const p = pLo + (pHi - pLo) * k / 4, y = yOf(p);
+    g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + plotW, y); g.stroke();
+    g.fillText(p.toFixed(2), padL + plotW + 6, y + 3);
+  }
+  const volTop = padT + priceH + gap;
+  g.beginPath(); g.moveTo(padL, volTop + volH); g.lineTo(padL + plotW, volTop + volH); g.stroke();
+
+  idxs.forEach((ri, k) => {
+    const r = curRows[ri], o = r[0], c = r[1], h = r[2], l = r[3], v = r[4];
+    const x = padL + k * step + step / 2;
+    const upc = c >= o;
+    g.strokeStyle = upc ? cUp : cDn; g.fillStyle = upc ? cUp : cDn;
+    g.beginPath(); g.moveTo(x, yOf(h)); g.lineTo(x, yOf(l)); g.stroke();
+    const y1 = yOf(Math.max(o, c)), y2 = yOf(Math.min(o, c));
+    g.fillRect(x - cw / 2, y1, cw, Math.max(y2 - y1, 1));
+    const vh = v / maxV * volH;
+    g.fillStyle = upc ? 'rgba(217,43,43,.5)' : 'rgba(8,135,93,.5)';
+    g.fillRect(x - cw / 2, volTop + volH - vh, cw, Math.max(vh, 0.5));
+  });
+
+  const maCol = { 5: '#e8963c', 10: '#3b6fd4', 20: '#8b5cf6' };
+  [5, 10, 20].forEach(m => {
+    g.beginPath(); g.strokeStyle = maCol[m]; g.lineWidth = 1.3;
+    let st = false;
+    idxs.forEach((ri, k) => {
+      const v = maAt(curRows, ri, m);
+      if (v === null) { st = false; return; }
+      const x = padL + k * step + step / 2, y = yOf(v);
+      if (!st) { g.moveTo(x, y); st = true; } else g.lineTo(x, y);
+    });
+    g.stroke();
+  });
+
+  g.fillStyle = cT3; g.textAlign = 'center';
+  const tick = Math.max(1, Math.floor(n / 6));
+  idxs.forEach((ri, k) => {
+    if (k % tick !== 0 && k !== n - 1) return;
+    g.fillText(KL.dates[ri].slice(5), padL + k * step + step / 2, H - 4);
+  });
+
+  if (hover >= 0 && hover < n) {
+    const ri = idxs[hover], r = curRows[ri];
+    const x = padL + hover * step + step / 2;
+    g.save(); g.setLineDash([3, 3]); g.strokeStyle = cT3; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, padT); g.lineTo(x, padT + priceH); g.stroke();
+    g.restore();
+    const d = KL.dates[ri], pct = r[5], cls = pct >= 0 ? 'up' : 'dn', sgn = pct >= 0 ? '+' : '';
+    $('#kMeta').innerHTML =
+      `<span><b>${d}</b></span>` +
+      `<span>开 <b>${fmt(r[0])}</b></span>` +
+      `<span>高 <b>${fmt(r[2])}</b></span>` +
+      `<span>低 <b>${fmt(r[3])}</b></span>` +
+      `<span>收 <b class="${cls}">${fmt(r[1])}</b></span>` +
+      `<span>涨跌 <b class="${cls}">${sgn}${fmt(pct)}%</b></span>` +
+      `<span>量 <b>${(r[4] / 10000).toFixed(1)}</b> 万手</span>` +
+      `<span>换手 <b>${fmt(r[6])}%</b></span>`;
+  }
+}
+
+/* --- 事件绑定 --- */
+document.addEventListener('mousemove', e => {
+  if (!cv || $('#ov').classList.contains('hide') || !curRows) return;
+  const rect = cv.getBoundingClientRect();
+  const x = e.clientX - rect.left, padL = 10, padR = 56;
+  const plotW = rect.width - padL - padR;
+  const n = curRows.filter(Boolean).length;
+  if (!n) return;
+  const step = plotW / n;
+  let k = Math.floor((x - padL) / step);
+  if (k < 0) k = 0; if (k > n - 1) k = n - 1;
+  if (k !== hover) { hover = k; draw(); }
+});
+window.addEventListener('resize', () => {
+  if (view === 'today' && CUR) { drawTrend(); drawTimeDist(); }
+  if (view === 'mood' && DT.length) drawMood();
+  if (cv && $('#ov') && !$('#ov').classList.contains('hide')) draw();
+});
+
+document.querySelectorAll('.rail-i').forEach(el => el.onclick = () => switchView(el.dataset.v));
+
+/* --- 主题 --- */
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  $('#themeBtn').textContent = t === 'dark' ? '浅色' : '深色';
+  try { localStorage.setItem('pbg_theme', t); } catch (e) {}
+  if (CUR) { drawTrend(); drawTimeDist(); }
+  if (DT.length) drawMood();
+}
+$('#themeBtn').onclick = () => {
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+};
+(function () {
+  let t = 'dark';
+  try { t = localStorage.getItem('pbg_theme') || 'dark'; } catch (e) {}
+  applyTheme(t);
+})();
+
+/* --- 自动登录 --- */
+(async () => {
+  if (!window.crypto || !crypto.subtle) {
+    $('#err').textContent = '当前访问方式不支持加密，请使用 https 链接';
+    return;
+  }
+  if (sessionStorage.getItem('pbg_k')) {
+    try { await boot(sessionStorage.getItem('pbg_u') || ''); } catch (e) { console.warn(e); }
+  }
+})();
+</script>
+</body>
+</html>

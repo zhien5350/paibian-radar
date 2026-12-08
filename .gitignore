@@ -1,0 +1,24 @@
+# 密钥与用户表——绝不进仓库
+cache/pb_k.txt
+cache/users.json
+
+# 缓存与队列：由 Actions 首轮生成并自行回写，不在本地初始推送范围内
+cache/klcache.json
+cache/pending.json
+
+# 构建产物：每次重生成，不入库
+site/index.html
+site/k/
+
+# 抓取中间产物
+out/
+
+# 本地原始快照（体积大，仅作本地存档）
+snapshots/
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统
+.DS_Store

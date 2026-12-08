@@ -1,0 +1,145 @@
+const fs = require('fs');
+const crypto = require('crypto');
+const path = require('path');
+
+const BASE = path.join(require('os').homedir(), '.workbuddy', 'paibian');
+const OUT = process.env.PB_OUT || path.join(BASE, 'site');
+const SRC = process.env.PB_SRC || path.join(BASE, 'out', 'data_day.json');
+const TPL = path.join(BASE, 'src', 'app.tpl.html');
+
+/* 内容密钥：优先 env（CI 用 Secret），其次本地文件。密钥绝不进仓库。 */
+const KFILE = process.env.PB_KEYFILE || path.join(BASE, 'cache', 'pb_k.txt');
+
+/* 用户表：优先 env（CI 用 Secret），其次本地 cache/users.json。
+   明文密码进公开仓库 = 加密失效，故本地文件必须被 .gitignore 排除。 */
+let USERS;
+if (process.env.PB_USERS) {
+  try { USERS = JSON.parse(process.env.PB_USERS); }
+  catch (e) { console.error('PB_USERS 不是合法 JSON'); process.exit(1); }
+} else {
+  const UF = path.join(BASE, 'cache', 'users.json');
+  if (!fs.existsSync(UF)) { console.error('缺少用户表：设 PB_USERS 或提供 ' + UF); process.exit(1); }
+  USERS = JSON.parse(fs.readFileSync(UF, 'utf8'));
+}
+if (!Object.keys(USERS).length) { console.error('用户表为空'); process.exit(1); }
+
+/* ---------- 清理白名单 ---------- */
+const KEEP = new Set(['index.html', 'd', 'k']);
+fs.mkdirSync(OUT, { recursive: true });
+for (const f of fs.readdirSync(OUT)) {
+  if (!KEEP.has(f)) { fs.rmSync(OUT + '/' + f, { recursive: true, force: true }); console.log('清理残留:', f); }
+}
+
+/* ---------- 读原始数据 ---------- */
+const RAW = JSON.parse(fs.readFileSync(SRC, 'utf8'));
+const day = RAW.day, kl = RAW.kl;
+
+const MIN = s => { const [h, m] = (s || '00:00').split(':').map(Number); return h * 60 + m; };
+const HM = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
+
+/* ---------- 派生指标 ---------- */
+const zt = day.zt, zb = day.zb;
+const zbr = +(zb.length / (zt.length + zb.length) * 100).toFixed(1);
+const maxLb = Math.max(...zt.map(r => r.lbc));
+const amt = +zt.reduce((s, r) => s + (r.amt || 0), 0).toFixed(1);
+const avgSeal = HM(zt.reduce((s, r) => s + MIN(r.fbt), 0) / zt.length);
+const avgSealDays = +(zt.reduce((s, r) => s + (r.ztdays || 1), 0) / zt.length).toFixed(1);
+
+/* ---------- 异常标记 ---------- */
+const alerts = [];
+for (const r of zt) {
+  if (r.lbc >= 3 && (r.zbc >= 3 || r.ratio < 0.2)) {
+    alerts.push({ lv: 2, tag: '烂板', n: r.n, t: `${r.lbc} 板，但炸板 ${r.zbc} 次、封单占流通仅 ${r.ratio}%、余额 ${r.fund} 亿` });
+  } else if (r.fbt >= '14:30' && r.lbc >= 2) {
+    alerts.push({ lv: 1, tag: '尾盘', n: r.n, t: `${r.lbc} 板，${r.fbt} 才封板，封单 ${r.fund} 亿` });
+  }
+}
+for (const r of zb.filter(x => x.fall <= -8)) {
+  alerts.push({ lv: 2, tag: '炸板', n: r.n, t: `触板后回落，收 ${r.zdp}%，距涨停 ${r.fall}%，振幅 ${r.zf}%` });
+}
+// 断层：最高板与首板之间若有整层空缺，接力链条断裂
+const levels = new Set(zt.map(r => r.lbc));
+const gaps = [];
+for (let i = maxLb - 1; i >= 2; i--) if (!levels.has(i)) gaps.push(i);
+if (maxLb >= 4 && gaps.length) {
+  alerts.push({ lv: 1, tag: '断层', n: '梯队', t: `最高 ${maxLb} 板，${gaps.map(i => i + ' 板').join('、')}空缺，中位接力断档` });
+}
+const firstN = zt.filter(r => r.lbc === 1).length;
+if (firstN / zt.length > 0.9) alerts.push({ lv: 1, tag: '结构', n: '首板', t: `首板占 ${(firstN / zt.length * 100).toFixed(0)}%，连板稀少，缺乏高度` });
+if (zb.length === 0) alerts.push({ lv: 0, tag: '一致', n: '炸板', t: '全天零炸板，封板意愿强' });
+if (maxLb <= 2) alerts.push({ lv: 1, tag: '高度', n: '连板', t: `最高仅 ${maxLb} 板，市场缺乏龙头` });
+alerts.sort((a, b) => b.lv - a.lv);
+
+/* ---------- 组装 ---------- */
+const sum = {
+  date: day.date, weekday: day.weekday, ts: day.ts,
+  zt, zb,
+  ladder: day.ladder,
+  hyzt: day.hyzt,
+  alerts: alerts.slice(0, 8),
+  amt, avgSeal,
+  // 跌停：undefined/null 表示当日未采集，前端显示「—」而非 0
+  dt: (typeof day.dt === 'number' ? day.dt : null)
+};
+const summary = {
+  d: day.date, wd: day.weekday, zt: zt.length, zb: zb.length,
+  zbr, max: maxLb, amt, avg: avgSealDays
+};
+
+/* ---------- 加密 ---------- */
+function gcmEnc(key, buf) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ct = Buffer.concat([c.update(buf), c.final()]);
+  return { iv: iv.toString('base64'), ct: ct.toString('base64'), tag: c.getAuthTag().toString('base64') };
+}
+function writeEnc(path, obj, K) {
+  fs.mkdirSync(require('path').dirname(path), { recursive: true });
+  fs.writeFileSync(path, JSON.stringify(gcmEnc(K, Buffer.from(JSON.stringify(obj), 'utf8'))));
+  console.log(path.replace(OUT, ''), (fs.statSync(path).size / 1024).toFixed(1) + 'KB');
+}
+
+/* 内容密钥：一旦生成必须复用，否则旧档解不开 */
+let K;
+if (process.env.PB_KEY_B64) {
+  K = Buffer.from(process.env.PB_KEY_B64.trim(), 'base64');
+  console.log('使用环境变量内容密钥');
+} else if (fs.existsSync(KFILE)) {
+  K = Buffer.from(fs.readFileSync(KFILE, 'utf8').trim(), 'base64');
+  console.log('复用内容密钥');
+} else {
+  K = crypto.randomBytes(32);
+  fs.mkdirSync(path.dirname(KFILE), { recursive: true });
+  fs.writeFileSync(KFILE, K.toString('base64'));
+  console.log('新建内容密钥');
+}
+const keyring = {};
+for (const [u, pw] of Object.entries(USERS)) {
+  const salt = crypto.randomBytes(16);
+  const kek = crypto.pbkdf2Sync(Buffer.from(pw, 'utf8'), salt, 100000, 32, 'sha256');
+  const w = gcmEnc(kek, K);
+  keyring[u] = { salt: salt.toString('base64'), iv: w.iv, ct: w.ct, tag: w.tag };
+}
+
+writeEnc(OUT + '/d/full/' + day.date + '.json', { sum }, K);
+writeEnc(OUT + '/k/klines.json', kl, K);
+
+/* 索引：追加/替换当日，保留历史交易日 */
+fs.mkdirSync(OUT + '/d', { recursive: true });
+const IDX = OUT + '/d/index.json';
+let arr = [];
+if (fs.existsSync(IDX)) {
+  try { arr = JSON.parse(fs.readFileSync(IDX, 'utf8')); } catch (e) { arr = []; }
+  if (!Array.isArray(arr)) arr = [];
+}
+const had = arr.some(x => x.d === summary.d);
+arr = arr.filter(x => x.d !== summary.d);
+arr.push(summary);
+arr.sort((a, b) => a.d < b.d ? -1 : 1);
+fs.writeFileSync(IDX, JSON.stringify(arr));
+console.log('d/index.json', had ? '覆盖当日' : '新增当日', '共', arr.length, '个交易日:', arr.map(x => x.d).join(' '));
+
+const tpl = fs.readFileSync(TPL, 'utf8');
+fs.writeFileSync(OUT + '/index.html', tpl.replace('"__KEYRING_JSON__"', JSON.stringify(keyring)));
+console.log('index.html', (fs.statSync(OUT + '/index.html').size / 1024).toFixed(1) + 'KB');
+console.log('账号:', Object.keys(keyring).join(' / '));

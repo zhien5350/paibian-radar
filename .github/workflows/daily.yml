@@ -1,0 +1,102 @@
+name: 每日盘后抓取与发布
+
+# 北京时间 15:10 = UTC 07:10。GitHub 的 cron 只认 UTC。
+# 排程延迟通常几分钟，落在 15:10–15:40 之间，A 股 15:00 收盘后数据已出。
+on:
+  schedule:
+    - cron: '10 7 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '目标交易日 YYYY-MM-DD（留空＝今天，北京时间）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      has_data: ${{ steps.fetch.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 定目标交易日
+        id: d
+        run: |
+          if [ -n "${{ inputs.date }}" ]; then
+            D="${{ inputs.date }}"
+          else
+            D="$(TZ=Asia/Shanghai date +%F)"
+          fi
+          echo "date=$D" >> "$GITHUB_OUTPUT"
+          echo "目标交易日：$D"
+
+      # 非交易日或数据未出时脚本自己 exit 0 且不写 out/data_day.json，
+      # 这里据此判定「本轮无产出」，后续构建与发布整段跳过，避免页面被空数据覆盖。
+      - name: 抓取盘面
+        id: fetch
+        run: |
+          python3 src/fetch_day.py "${{ steps.d.outputs.date }}"
+          if [ -f out/data_day.json ]; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+            echo "本轮无产出（非交易日或数据未出），跳过构建与发布"
+          fi
+
+      - name: 构建站点
+        if: steps.fetch.outputs.ok == '1'
+        env:
+          PB_KEY_B64: ${{ secrets.PB_KEY_B64 }}
+          PB_USERS: ${{ secrets.PB_USERS }}
+        run: node src/build_pb.js
+
+      - name: 上传 Pages 产物
+        if: steps.fetch.outputs.ok == '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      # 只回写「跨日必需」的状态：K线缓存、待补队列、历史盘面明细。
+      # index.html 与 k/klines.json 是构建产物，每次重生成，不入库。
+      - name: 回写状态
+        if: steps.fetch.outputs.ok == '1'
+        run: |
+          git config user.name  "paibian-bot"
+          git config user.email "paibian-bot@users.noreply.github.com"
+          git add cache/klcache.json cache/pending.json site/d
+          if git diff --staged --quiet; then
+            echo "无变化，跳过提交"
+            exit 0
+          fi
+          MSG=$(python3 -c 'import json;d=json.load(open("site/d/index.json"))[-1];print("涨停%d 炸板%d 炸板率%s%% 最高%d板 成交%s亿"%(d["zt"],d["zb"],d["zbr"],d["max"],d["amt"]))')
+          git commit -m "数据 ${{ steps.d.outputs.date }}：$MSG"
+          git push
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.has_data == '1'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
