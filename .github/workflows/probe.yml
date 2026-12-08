@@ -102,3 +102,5 @@ jobs:
           git add probe_result.txt
           git diff --cached --quiet || git commit -m "probe: 更新体检结果"
           git push || echo "回写失败（可忽略）"
+
+# trigger 2026-12-08T17:16 key-verify
