@@ -5,10 +5,6 @@ name: 每日盘后抓取与发布
 on:
   schedule:
     - cron: '10 7 * * 1-5'
-  # 临时：改本文件即触发一次，用于首跑端到端验证，验证完删除。
-  push:
-    paths:
-      - '.github/workflows/daily.yml'
   workflow_dispatch:
     inputs:
       date:
