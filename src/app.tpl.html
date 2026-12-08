@@ -725,10 +725,12 @@ function renderToday() {
       </div>
     </div>
     <div class="tblwrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+    <div style="padding:7px 12px 9px;font-size:10.5px;color:var(--t3);border-top:1px solid var(--line)">
+      点任意一行 → 弹出该股近 90 日 K 线（前复权，含 5/10/20 日均线与成交量）</div>
   </div>
 
   <div class="foot">
-    <b>口径</b>：涨停池、炸板池取自东方财富公开行情接口，收盘后快照；K 线为前复权、近 90 个交易日。<br>
+    <b>口径</b>：涨停池、跌停池、连板梯队、K 线取自同花顺公开行情接口，炸板池与行业标签取自东方财富；收盘后快照，K 线为前复权、近 90 个交易日。<br>
     <b>强弱</b>：强＝炸板 0 次且首封 ≤ 09:35 且封单占流通比 ≥ 1%；弱＝炸板 ≥ 3 次或封单占比 < 0.2%；其余为中。此为本页自定规则，非交易所披露。<br>
     <b>声明</b>：本页仅为公开行情数据陈列，不构成任何投资建议。
   </div>`;
