@@ -18,21 +18,26 @@ jobs:
           U: ${{ secrets.PB_USERS }}
         run: |
           python3 - <<'PY'
-          import os, json, base64
+          import os, json, base64, sys
           k = (os.environ.get('K') or '').strip()
           u = (os.environ.get('U') or '').strip()
+          bad = []
           print('PB_KEY_B64 长度:', len(k))
           try:
               b = base64.b64decode(k)
-              print('  base64 解出', len(b), '字节（应为 32）', '→ OK' if len(b) == 32 else '→ 长度异常')
+              print('  base64 解出', len(b), '字节（应为 32）')
+              if len(b) != 32: bad.append('PB_KEY_B64 长度不是 32 字节')
           except Exception as e:
-              print('  base64 解码失败:', e)
+              print('  base64 解码失败:', e); bad.append('PB_KEY_B64 不是合法 base64')
           print('PB_USERS 长度:', len(u))
           try:
               d = json.loads(u)
               print('  解析 OK，账号数', len(d), list(d.keys()))
           except Exception as e:
-              print('  解析失败:', e)
+              print('  解析失败:', e); bad.append('PB_USERS 不是合法 JSON')
+          if bad:
+              print('SECRETS_FAIL:', ' / '.join(bad)); sys.exit(1)
+          print('SECRETS_PASS')
           PY
 
       - name: 出口 IP
