@@ -12,7 +12,7 @@ src/
   build_pb.js      生成加密数据 + index.html
   app.tpl.html     页面模板（单文件，含登录与解密逻辑）
 cache/             K线缓存、待补队列、内容密钥、用户表（后两者不入库）
-site/              发布目录（index.html、d/、k/）
+site/              发布目录（index.html、d/、k/s/ 按票分片的 K 线）
 out/               抓取中间产物 data_day.json
 snapshots/         原始快照存档
 .github/workflows/
@@ -130,7 +130,9 @@ git add cache/keyring.json && git commit -m "轮换账号密码"
 
 
 
-## 三个必须知道的坑
+## 必须知道的坑
+
+**0. K 线必须按票分片，别再做整包。** 早期 `k/klines.json` 是 235 只 × 90 根 ≈ 1.15MB 密文，github.io 在国内实测约 90KB/s，首次点开个股要等 10–30 秒；页面又没有加载反馈，用户体感就是「点了没反应」。现已改为 `k/s/<code>.json`（单票约 6KB），并且**先开窗再取数**，点击后 2ms 内弹窗、百毫秒级出图。
 
 **1. 东财按 IP 封整个集群，小时级。** 触发条件是「集中重请求」——断更几天后榜单大换血，一批票首次入库各要 90 根 K 线，一次打出去必然被封。这是换到同花顺的直接原因；`PB_SRC=em` 保留旧路径，但别再指望它长期可用。
 

@@ -120,7 +120,7 @@ jobs:
           path: site
 
       # 只回写「跨日必需」的状态：K线缓存、待补队列、历史盘面明细。
-      # index.html 与 k/klines.json 是构建产物，每次重生成，不入库。
+      # index.html 与 k/s/（按票分片的 K 线）是构建产物，每次重生成，不入库。
       - name: 回写状态
         if: steps.fetch.outputs.ok == '1'
         run: |

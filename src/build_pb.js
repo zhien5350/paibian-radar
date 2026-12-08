@@ -106,6 +106,28 @@ function writeEnc(path, obj, K) {
   console.log(path.replace(OUT, ''), (fs.statSync(path).size / 1024).toFixed(1) + 'KB');
 }
 
+
+/* K 线按票分片：k/s/<code>.json = {d:[日期...], r:[行...]}。
+   以前是整包 k/klines.json（235 只 × 90 根 ≈ 1.15MB 密文），
+   github.io 在国内约 90KB/s，首次点击要等 10–30 秒，页面又没有加载反馈，
+   用户体感就是「点了没反应」。分片后单票约 6KB。 */
+function writeKl(klx) {
+  const dates = klx.dates || [], series = klx.series || {};
+  const dir = OUT + '/k/s';
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  let n = 0, bytes = 0;
+  for (const [code, rows] of Object.entries(series)) {
+    if (!rows || !rows.length) continue;
+    const f = dir + '/' + code + '.json';
+    fs.writeFileSync(f, JSON.stringify(gcmEnc(K, Buffer.from(JSON.stringify({ d: dates, r: rows }), 'utf8'))));
+    bytes += fs.statSync(f).size; n++;
+  }
+  fs.rmSync(OUT + '/k/klines.json', { force: true });
+  console.log('K线分片', n, '只 ×', dates.length, '根，单片均',
+              n ? (bytes / n / 1024).toFixed(1) + 'KB' : '-', '（旧整包约 1.1MB）');
+}
+
 /* 内容密钥：一旦生成必须复用，否则旧档解不开 */
 let K;
 if (process.env.PB_KEY_B64) {
@@ -152,7 +174,7 @@ if (fs.existsSync(KRING)) {
 
 if (HAS_DATA) {
 writeEnc(OUT + '/d/full/' + day.date + '.json', { sum }, K);
-writeEnc(OUT + '/k/klines.json', kl, K);
+writeKl(kl);
 
 /* 索引：追加/替换当日，保留历史交易日 */
 fs.mkdirSync(OUT + '/d', { recursive: true });
@@ -169,12 +191,12 @@ arr.sort((a, b) => a.d < b.d ? -1 : 1);
 fs.writeFileSync(IDX, JSON.stringify(arr));
 console.log('d/index.json', had ? '覆盖当日' : '新增当日', '共', arr.length, '个交易日:', arr.map(x => x.d).join(' '));
 } else {
-  /* 无当日数据，但存在 K 线投影（补抓产物）：只更新 k/klines.json，不动 d/ 与 index.json。
+  /* 无当日数据，但存在 K 线投影（补抓产物）：只重写 k/s/ 分片，不动 d/ 与 index.json。
      场景：东财封禁期间用腾讯补了 K 线，盘面数据没变，只需把 K 线库重新加密发出。 */
   const KLONLY = path.join(BASE, 'out', 'kl_only.json');
   if (fs.existsSync(KLONLY)) {
     const kl2 = JSON.parse(fs.readFileSync(KLONLY, 'utf8'));
-    writeEnc(OUT + '/k/klines.json', kl2, K);
+    writeKl(kl2);
     console.log('仅更新 K 线库：', Object.keys(kl2.series || {}).length, '只票，',
                 (kl2.dates || []).length, '根，', (kl2.dates || []).slice(-1)[0]);
   }

@@ -36,19 +36,13 @@ jobs:
         with:
           python-version: '3.12'
 
-      # k/klines.json 是构建产物，不入库（否则仓库每天涨 670KB）。
-      # 先从线上取一份兜底，再由 cache 重建覆盖——cache 是权威源。
-      - name: 取线上 K 线库（兜底）
-        run: |
-          mkdir -p site/k
-          curl -fsSL --max-time 90 "https://zhien5350.github.io/paibian-radar/k/klines.json" -o site/k/klines.json || echo "线上取回失败，将由 cache 重建"
-
-      # cache/klcache.json 才是 K 线真源。补抓后只改 cache，靠这步投影出来。
+      # K 线不再有整包文件：build_pb.js 按票输出 k/s/<code>.json（单票约 6KB）。
+      # cache/klcache.json 是 K 线真源，补抓后只改 cache，靠这步投影出来。
       - name: 从 cache 重建 K 线投影
         run: python3 src/build_kl.py
 
       # 没有 out/data_day.json，build_pb.js 跳过盘面工序；
-      # 但检测到 out/kl_only.json 时会重写 k/klines.json。
+      # 但检测到 out/kl_only.json 时会重写整个 k/s/ 分片目录。
       - name: 重建页面
         env:
           PB_KEY_B64: ${{ secrets.PB_KEY_B64 }}

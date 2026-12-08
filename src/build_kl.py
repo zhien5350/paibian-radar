@@ -3,9 +3,9 @@
 """从 cache/klcache.json 重建 K 线库投影，输出 out/kl_only.json。
 
 用途：CI 上只有仓库里的 cache，没有 out/data_day.json（那是抓取中间产物、不入库）。
-当 K 线被单独补抓后，需要在不重抓盘面的前提下把 k/klines.json 发出去。
+当 K 线被单独补抓后，需要在不重抓盘面的前提下把 K 线分片发出去。
 
-build_pb.js 检测到 out/kl_only.json 就只更新 site/k/klines.json，
+build_pb.js 检测到 out/kl_only.json 就只重写 site/k/s/，
 不动 site/d/ 与 index.json。
 """
 import json, os, sys

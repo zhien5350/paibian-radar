@@ -420,7 +420,6 @@ async function fetchEnc(path, K) {
 let DT = [];        // 每日摘要（明文）
 let CUR = null;     // 当前日全量
 let CURD = null;    // 当前日期字符串
-let KL = null;      // K线库
 let view = 'today';
 
 /* ---------- 登录 ---------- */
@@ -1082,16 +1081,17 @@ function renderArchive() {
 }
 
 /* --- K 线 --- */
-let cv, ctx2, curRows = null, hover = -1;
+/* 按票取数：每只票一个 6KB 小文件，冷点一次几百毫秒。
+   早期是整包 k/klines.json（235 只 × 90 根 ≈ 1.15MB），
+   github.io 在国内只有 90KB/s 左右，首次点击要等 10–30 秒，
+   页面又没有任何反馈，看起来就像「点了没反应」。 */
+let cv, ctx2, curRows = null, curDates = [], hover = -1, openSeq = 0;
+const KLS = {};   // 已取过的票，二次点击瞬开
 async function openK(code) {
   const info = (CUR.sum.zt.find(r => r.c === code)) || (CUR.sum.zb.find(r => r.c === code));
   if (!info) return;
-  if (!KL) {
-    try { const K = await contentKey(); KL = await fetchEnc('k/klines.json', K); }
-    catch (e) { alert('K 线数据加载失败：' + e.message); return; }
-  }
-  curRows = KL.series[code] || null;
-  hover = -1;
+  const tk = ++openSeq;
+  curRows = null; curDates = []; hover = -1;
   $('#mName').textContent = info.n;
   $('#mCode').textContent = code;
   const tags = [];
@@ -1106,14 +1106,31 @@ async function openK(code) {
   }
   tags.push(esc(info.hy));
   $('#mTags').innerHTML = tags.map(t => `<span class="mtag">${t}</span>`).join('');
+  /* 先开窗、再取数：点击立刻有反馈，不再等文件下载完才弹 */
+  $('#kMeta').innerHTML = '<span style="color:var(--t3)">K 线加载中…</span>';
   $('#ov').classList.remove('hide');
   cv = $('#cv');
   cv.width = cv.clientWidth; cv.height = 340;
-  if (!curRows) {
+
+  let rec = KLS[code];
+  if (!rec) {
+    try {
+      const K = await contentKey();
+      rec = await fetchEnc('k/s/' + code + '.json', K);
+      KLS[code] = rec;
+    } catch (e) {
+      if (tk !== openSeq) return;
+      $('#kMeta').innerHTML = '<span style="color:var(--t3)">该股 K 线未采集（非确无数据，后续自动补抓）</span>';
+      return;
+    }
+  }
+  if (tk !== openSeq) return;          // 期间又点了别的票，丢弃这次结果
+  curDates = rec.d || []; curRows = rec.r || null;
+  if (!curRows || !curRows.length) {
     $('#kMeta').innerHTML = '<span style="color:var(--t3)">该股 K 线未采集（非确无数据，后续自动补抓）</span>';
     return;
   }
-  const kLast = KL.dates[KL.dates.length - 1] || '';
+  const kLast = curDates[curDates.length - 1] || '';
   $('#kMeta').innerHTML = (kLast && kLast < CURD)
     ? `<span style="color:var(--warn)">K 线数据截至 <b>${kLast}</b>，${CURD} 未更新</span>`
     : '';
@@ -1206,7 +1223,7 @@ function draw() {
   const tick = Math.max(1, Math.floor(n / 6));
   idxs.forEach((ri, k) => {
     if (k % tick !== 0 && k !== n - 1) return;
-    g.fillText(KL.dates[ri].slice(5), padL + k * step + step / 2, H - 4);
+    g.fillText((curDates[ri]||'').slice(5), padL + k * step + step / 2, H - 4);
   });
 
   if (hover >= 0 && hover < n) {
@@ -1215,7 +1232,7 @@ function draw() {
     g.save(); g.setLineDash([3, 3]); g.strokeStyle = cT3; g.lineWidth = 1;
     g.beginPath(); g.moveTo(x, padT); g.lineTo(x, padT + priceH); g.stroke();
     g.restore();
-    const d = KL.dates[ri], pct = r[5], cls = pct >= 0 ? 'up' : 'dn', sgn = pct >= 0 ? '+' : '';
+    const d = curDates[ri] || '', pct = r[5], cls = pct >= 0 ? 'up' : 'dn', sgn = pct >= 0 ? '+' : '';
     $('#kMeta').innerHTML =
       `<span><b>${d}</b></span>` +
       `<span>开 <b>${fmt(r[0])}</b></span>` +

@@ -10,7 +10,7 @@
   python3 src/backfill_tx.py --codes a,b  # 只补指定票
   python3 src/backfill_tx.py --dry        # 只报缺口，不写盘
 
-只做三件事：抓 → 合并进 cache/klcache.json → 用 cache 重生成 k/klines.json。
+只做三件事：抓 → 合并进 cache/klcache.json → 用 cache 重生成 k/s/ 分片。
 不改盘面数据，不动 d/ 与 index.json。
 """
 import json, os, sys, time, urllib.request, urllib.error
