@@ -4,11 +4,37 @@ name: 接口探测（验证 GitHub 出口 IP 能否访问东财）
 # 通了才谈得上云端自动抓取；不通就得改走 VPS。
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/probe.yml'
 
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - name: 仓库密钥体检（只报长度，不输出内容）
+        env:
+          K: ${{ secrets.PB_KEY_B64 }}
+          U: ${{ secrets.PB_USERS }}
+        run: |
+          python3 - <<'PY'
+          import os, json, base64
+          k = (os.environ.get('K') or '').strip()
+          u = (os.environ.get('U') or '').strip()
+          print('PB_KEY_B64 长度:', len(k))
+          try:
+              b = base64.b64decode(k)
+              print('  base64 解出', len(b), '字节（应为 32）', '→ OK' if len(b) == 32 else '→ 长度异常')
+          except Exception as e:
+              print('  base64 解码失败:', e)
+          print('PB_USERS 长度:', len(u))
+          try:
+              d = json.loads(u)
+              print('  解析 OK，账号数', len(d), list(d.keys()))
+          except Exception as e:
+              print('  解析失败:', e)
+          PY
+
       - name: 出口 IP
         run: |
           echo "IPv4: $(curl -s --max-time 10 https://api.ipify.org)"
