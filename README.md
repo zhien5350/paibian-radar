@@ -14,7 +14,7 @@ site/              发布目录（index.html、d/、k/）
 out/               抓取中间产物 data_day.json
 snapshots/         原始快照存档
 .github/workflows/
-  daily.yml        每日 15:10（北京时间）抓取并发布
+  daily.yml        每交易日 15:40 抓取并发布，16:40 安全网
   probe.yml        一次性探测：验证出口 IP 能否访问东财
 ```
 
@@ -28,7 +28,16 @@ cd site && python3 -m http.server 8899
 
 ## 云端跑
 
-GitHub Actions，每个交易日 15:10（UTC 07:10）自动执行。流程：抓取 → 构建 → 部署 Pages → 回写缓存与历史数据。
+GitHub Actions，每个交易日自动执行两次：
+
+| 时间（北京） | UTC cron | 作用 |
+|---|---|---|
+| 15:40 | `40 7 * * 1-5` | 主跑：抓取 → 构建 → 部署 Pages → 回写缓存与历史 |
+| 16:40 | `40 8 * * 1-5` | 安全网：主跑失败（封 IP、GitHub 抽风）时补上 |
+
+安全网靠「当日已入库则跳过」的守卫避免重复抓取与重复提交——判定条件是
+`site/d/full/<日期>.json` 存在且该日期已在 `site/d/index.json` 中。
+手工补历史时，在 Actions 页面手动触发并勾选 `force` 可绕过守卫。
 
 需要在仓库设置里配一项：
 
