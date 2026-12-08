@@ -5,15 +5,28 @@ name: 每日盘后抓取与发布
 # 为什么不是 15:10：2026-07-06 起盘后固定价格交易扩至全部 A 股（15:05–15:30）。
 # 实测东财涨停池的成交额是竞价口径、不含盘后量，故数字不会因延后而改变；
 # 但若东财日后调整口径并入盘后成交，15:10 抓会静默偏小且不报错。15:40 天然免疫，成本为零。
+#
+# 16:40（UTC 08:40）是安全网：15:40 那跑若因封 IP 或 GitHub 抽风失败，当天仍能补上。
+# 靠「当日已入库则跳过」的守卫避免重复抓取与重复提交；手工补历史时勾 force 可绕过。
 on:
   schedule:
     - cron: '40 7 * * 1-5'
+    - cron: '40 8 * * 1-5'
+  # 临时：用于验证守卫逻辑，验证完删除
+  push:
+    paths:
+      - '.github/workflows/daily.yml'
   workflow_dispatch:
     inputs:
       date:
         description: '目标交易日 YYYY-MM-DD（留空＝今天，北京时间）'
         required: false
         default: ''
+      force:
+        description: '强制重抓（当日已入库也照抓）'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -51,10 +64,30 @@ jobs:
           echo "date=$D" >> "$GITHUB_OUTPUT"
           echo "目标交易日：$D"
 
+      # 当日已入库则整轮跳过：安全网那一跑不会重复抓取、也不会重复提交。
+      # 手工补历史时勾 force 可绕过。
+      - name: 判断当日是否已入库
+        id: chk
+        run: |
+          D="${{ steps.d.outputs.date }}"
+          if [ "${{ inputs.force }}" = "true" ]; then
+            echo "skip=0" >> "$GITHUB_OUTPUT"
+            echo "已勾 force，强制重抓 $D"
+            exit 0
+          fi
+          if [ -f "site/d/full/$D.json" ] && python3 -c "import json,sys;sys.exit(0 if any(x.get('d')=='$D' for x in json.load(open('site/d/index.json'))) else 1)" 2>/dev/null; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            echo "$D 已入库，本轮跳过（安全网无需动作）"
+          else
+            echo "skip=0" >> "$GITHUB_OUTPUT"
+            echo "$D 未入库，执行抓取"
+          fi
+
       # 非交易日或数据未出时脚本自己 exit 0 且不写 out/data_day.json，
       # 这里据此判定「本轮无产出」，后续构建与发布整段跳过，避免页面被空数据覆盖。
       - name: 抓取盘面
         id: fetch
+        if: steps.chk.outputs.skip != '1'
         run: |
           python3 src/fetch_day.py "${{ steps.d.outputs.date }}"
           if [ -f out/data_day.json ]; then
@@ -107,5 +140,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-
-# trigger 2026-12-08T17:20 password-rotation
