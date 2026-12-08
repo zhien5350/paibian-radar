@@ -97,6 +97,12 @@ jobs:
             echo "本轮无产出（非交易日或数据未出），跳过构建与发布"
           fi
 
+      # 东财 push2his 按路径封 IP，封一次 K 线就整段抓不到。腾讯 qfq 与东财 fqt=1
+      # 口径一致（18 项交叉校验），在这里兜底：队列为空则空转，有缺口才发请求。
+      - name: 补 K 线缺口（东财失败时用腾讯兜底）
+        if: steps.fetch.outputs.ok == '1'
+        run: python3 src/backfill_tx.py
+
       - name: 构建站点
         if: steps.fetch.outputs.ok == '1'
         env:
