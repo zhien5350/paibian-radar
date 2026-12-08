@@ -26,9 +26,14 @@ UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit
 
 
 def tx_kline(code, lmt=90):
-    """腾讯前复权日线 → [date, o, c, h, l, v, pct, hs]，与东财缓存同构。"""
+    """腾讯前复权日线 → [date, o, c, h, l, v, pct, hs]，与东财缓存同构。
+
+    域名用 proxy.finance.qq.com，不要用 web.ifzq.gtimg.cn：
+    后者 2026-12-08 实测已被腾讯 WAF 拦截，返回跳转页 waf.tencent.com/501page.html，
+    json 解析必然失败，兜底等于没兜。
+    """
     p = ('sh' if code[0] == '6' else 'sz') + code
-    u = ('https://web.ifzq.gtimg.cn/appstock/app/fqkline/get'
+    u = ('https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get'
          f'?param={p},day,,,{lmt},qfq')
     req = urllib.request.Request(u, headers=UA)
     d = json.load(urllib.request.urlopen(req, timeout=15))['data']

@@ -88,6 +88,9 @@ jobs:
       - name: 抓取盘面
         id: fetch
         if: steps.chk.outputs.skip != '1'
+        env:
+          PB_SRC: ths      # 榜单源：同花顺（东财退为炸板池与行业标签）
+          PB_KLINE: ths    # K 线源：同花顺
         run: |
           python3 src/fetch_day.py "${{ steps.d.outputs.date }}"
           if [ -f out/data_day.json ]; then
@@ -97,9 +100,9 @@ jobs:
             echo "本轮无产出（非交易日或数据未出），跳过构建与发布"
           fi
 
-      # 东财 push2his 按路径封 IP，封一次 K 线就整段抓不到。腾讯 qfq 与东财 fqt=1
-      # 口径一致（18 项交叉校验），在这里兜底：队列为空则空转，有缺口才发请求。
-      - name: 补 K 线缺口（东财失败时用腾讯兜底）
+      # 兜底：同花顺个别票 K 线抓失败时进待补队列，用腾讯前复权补齐。
+      # 注意域名必须是 proxy.finance.qq.com——web.ifzq.gtimg.cn 已被腾讯 WAF 拦。
+      - name: 补 K 线缺口（腾讯兜底）
         if: steps.fetch.outputs.ok == '1'
         run: python3 src/backfill_tx.py
 
