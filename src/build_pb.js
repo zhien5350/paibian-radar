@@ -2,7 +2,9 @@ const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 
-const BASE = path.join(require('os').homedir(), '.workbuddy', 'paibian');
+// 以脚本自身位置推项目根，本地与 CI（$GITHUB_WORKSPACE）都成立。
+// 早先写死 ~/.workbuddy/paibian，在 runner 上路径不存在会直接崩。
+const BASE = process.env.PB_ROOT || path.resolve(__dirname, '..');
 const OUT = process.env.PB_OUT || path.join(BASE, 'site');
 const SRC = process.env.PB_SRC || path.join(BASE, 'out', 'data_day.json');
 const TPL = path.join(BASE, 'src', 'app.tpl.html');

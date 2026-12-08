@@ -136,7 +136,9 @@ print('涨停行业', day['hyzt'][:5])
 print('强弱', Counter(r['grade'] for r in zt))
 
 # ---- K 线（增量：入库只抓一次，之后每天只补最后一根）----
-BASE = os.path.expanduser('~/.workbuddy/paibian')
+# 以脚本自身位置推项目根，本地与 CI（$GITHUB_WORKSPACE）都成立。
+# 早先写死 ~/.workbuddy/paibian，在 runner 上路径不存在会直接崩。
+BASE = os.environ.get('PB_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.environ.get('PB_CACHE') or os.path.join(BASE, 'cache', 'klcache.json')
 PENDING = os.path.join(BASE, 'cache', 'pending.json')
 FORCE = os.environ.get('PB_FORCE') == '1'

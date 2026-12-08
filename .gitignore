@@ -2,9 +2,10 @@
 cache/pb_k.txt
 cache/users.json
 
-# 缓存与队列：由 Actions 首轮生成并自行回写，不在本地初始推送范围内
-cache/klcache.json
-cache/pending.json
+# K线缓存与待补队列必须入库：
+# 云端冷启动若没有缓存，全池票都会走 90 根首入库，一次性重请求必被东财封。
+# 入库后每日只做轻量增量，并由 Actions 回写。
+# （cache/klcache.json、cache/pending.json 不忽略）
 
 # 构建产物：每次重生成，不入库
 site/index.html
