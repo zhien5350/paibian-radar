@@ -7,6 +7,8 @@ A 股每日涨停板复盘站点。收盘后自动抓取盘面数据，加密后
 ```
 src/
   fetch_day.py     抓涨停/炸板/跌停池 + K线（增量）
+  backfill_tx.py   东财封禁时的腾讯降级补抓（只补 K 线，不动盘面）
+  build_kl.py      从 cache 投影出 out/kl_only.json（CI 无当日数据时用）
   build_pb.js      生成加密数据 + index.html
   app.tpl.html     页面模板（单文件，含登录与解密逻辑）
 cache/             K线缓存、待补队列、内容密钥、用户表（后两者不入库）
