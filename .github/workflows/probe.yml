@@ -1,6 +1,6 @@
-name: 接口探测（验证 GitHub 出口 IP 能否访问东财）
+name: 接口探测（验证 GitHub 出口 IP 能否访问同花顺与东财）
 
-# 这是一次性验证：确认 Actions runner 的出口 IP 不被东财拦截。
+# 验证 Actions runner 的出口 IP 能否访问实际在用的数据源（同花顺为主，东财仅炸板池）。
 # 通了才谈得上云端自动抓取；不通就得改走 VPS。
 on:
   workflow_dispatch:
@@ -60,39 +60,55 @@ jobs:
           echo "IPv4: $(curl -s --max-time 10 https://api.ipify.org)"
           echo "地区: $(curl -s --max-time 10 https://ipinfo.io/json | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("city"),d.get("region"),d.get("country"),d.get("org"))' 2>/dev/null)"
 
-      - name: 涨停池
+      - name: 同花顺 涨停池（主源）
         run: |
-          UT=7eea3edcaed734bea9cbfc24409ed989
-          code=$(curl -sS --max-time 25 -o /tmp/zt.json -w '%{http_code}' \
-            -H 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' \
-            -H 'Referer: https://quote.eastmoney.com/' \
-            "https://push2ex.eastmoney.com/getTopicZTPool?ut=$UT&dpt=wz.ztzt&Pageindex=0&pagesize=3&sort=fbt:asc&date=$(TZ=Asia/Shanghai date +%Y%m%d)")
+          UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+          D=$(TZ=Asia/Shanghai date +%Y%m%d)
+          code=$(curl -sS --max-time 25 -o /tmp/zt.json -w '%{http_code}' -H "User-Agent: $UA" \
+            -H 'Referer: https://data.10jqka.com.cn/' \
+            "https://data.10jqka.com.cn/dataapi/limit_up/limit_up_pool?page=1&limit=3&field=199112,10,19,9001,330323,330324,330325,9002,330329,133971,133970,1968584,3475914,9003,9004&filter=HS,GEM2STAR&date=$D")
           echo "HTTP $code | 字节 $(wc -c < /tmp/zt.json)"
           head -c 300 /tmp/zt.json; echo
-          [ "$code" = "200" ] && grep -q '"pool"' /tmp/zt.json && echo "PASS 涨停池" || { echo "FAIL 涨停池"; exit 1; }
+          [ "$code" = "200" ] && grep -q '"status_code":0' /tmp/zt.json && echo "PASS 同花顺涨停池" || { echo "FAIL 同花顺涨停池"; exit 1; }
 
-      - name: 跌停池（必须 sort=fund:asc）
+      - name: 同花顺 跌停池 + 连板梯队
+        run: |
+          UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+          D=$(TZ=Asia/Shanghai date +%Y%m%d)
+          for ep in lower_limit_pool continuous_limit_up; do
+            code=$(curl -sS --max-time 25 -o /tmp/$ep.json -w '%{http_code}' -H "User-Agent: $UA" \
+              -H 'Referer: https://data.10jqka.com.cn/' \
+              "https://data.10jqka.com.cn/dataapi/limit_up/$ep?page=1&limit=3&filter=HS,GEM2STAR&date=$D")
+            echo "$ep HTTP $code | 字节 $(wc -c < /tmp/$ep.json)"
+            head -c 200 /tmp/$ep.json; echo
+            grep -q '"status_code":0' /tmp/$ep.json && echo "PASS $ep" || { echo "FAIL $ep"; exit 1; }
+          done
+
+      - name: 同花顺 K 线（last + today）
+        run: |
+          UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+          for k in last today; do
+            code=$(curl -sS --max-time 25 -o /tmp/kl_$k.js -w '%{http_code}' -H "User-Agent: $UA" \
+              -H 'Referer: https://stockpage.10jqka.com.cn/' \
+              "https://d.10jqka.com.cn/v6/line/hs_600000/01/$k.js")
+            echo "$k.js HTTP $code | 字节 $(wc -c < /tmp/kl_$k.js)"
+            head -c 200 /tmp/kl_$k.js; echo
+            [ "$code" = "200" ] && grep -q 'quotebridge' /tmp/kl_$k.js && echo "PASS K线 $k" || { echo "FAIL K线 $k"; exit 1; }
+          done
+
+      - name: 东财 炸板池（唯一保留的东财盘面依赖）
         run: |
           UT=7eea3edcaed734bea9cbfc24409ed989
-          code=$(curl -sS --max-time 25 -o /tmp/dt.json -w '%{http_code}' \
+          code=$(curl -sS --max-time 25 -o /tmp/zb.json -w '%{http_code}' \
             -H 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' \
             -H 'Referer: https://quote.eastmoney.com/' \
-            "https://push2ex.eastmoney.com/getTopicDTPool?ut=$UT&dpt=wz.ztzt&Pageindex=0&pagesize=3&sort=fund:asc&date=$(TZ=Asia/Shanghai date +%Y%m%d)")
-          echo "HTTP $code | 字节 $(wc -c < /tmp/dt.json)"
-          head -c 200 /tmp/dt.json; echo
-
-      - name: K 线
-        run: |
-          code=$(curl -sS --max-time 25 -o /tmp/kl.json -w '%{http_code}' \
-            -H 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' \
-            -H 'Referer: https://quote.eastmoney.com/' \
-            "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.600343&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f59,f61&klt=101&fqt=1&lmt=3&end=20500101")
-          echo "HTTP $code | 字节 $(wc -c < /tmp/kl.json)"
-          head -c 300 /tmp/kl.json; echo
-          [ "$code" = "200" ] && grep -q 'klines' /tmp/kl.json && echo "PASS K线" || { echo "FAIL K线"; exit 1; }
+            "https://push2ex.eastmoney.com/getTopicZBPool?ut=$UT&dpt=wz.ztzt&Pageindex=0&pagesize=3&sort=fbt:asc&date=$(TZ=Asia/Shanghai date +%Y%m%d)")
+          echo "HTTP $code | 字节 $(wc -c < /tmp/zb.json)"
+          head -c 300 /tmp/zb.json; echo
+          [ "$code" = "200" ] && grep -q '"pool"' /tmp/zb.json && echo "PASS 东财炸板池" || { echo "FAIL 东财炸板池"; exit 1; }
 
       - name: 结论
-        run: echo "三项均 200 且含数据 → 云端方案可行。任一失败 → 改走 VPS。"
+        run: echo "同花顺三项 + 东财炸板池全通 → 云端方案可行。任一失败 → 换源或改走 VPS。"
 
       - name: 回写体检结果
         if: always()
