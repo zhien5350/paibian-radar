@@ -10,6 +10,7 @@ on:
       - 'src/app.tpl.html'
       - 'src/build_pb.js'
       - 'cache/keyring.json'
+      - 'cache/klcache.json'   # K 线库变了也要重建，否则补抓的数据发不出去
   workflow_dispatch:
 
 permissions:
@@ -31,15 +32,23 @@ jobs:
         with:
           node-version: '22'
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       # k/klines.json 是构建产物，不入库（否则仓库每天涨 670KB）。
-      # 从线上取当前版本，保证发布出来的站点 K 线图不缺失。
-      - name: 取线上 K 线库
+      # 先从线上取一份兜底，再由 cache 重建覆盖——cache 是权威源。
+      - name: 取线上 K 线库（兜底）
         run: |
           mkdir -p site/k
-          curl -fsSL --max-time 90 "https://zhien5350.github.io/paibian-radar/k/klines.json" -o site/k/klines.json
-          echo "klines.json $(wc -c < site/k/klines.json) 字节"
+          curl -fsSL --max-time 90 "https://zhien5350.github.io/paibian-radar/k/klines.json" -o site/k/klines.json || echo "线上取回失败，将由 cache 重建"
 
-      # 没有 out/data_day.json，build_pb.js 会跳过数据工序，只重建 index.html。
+      # cache/klcache.json 才是 K 线真源。补抓后只改 cache，靠这步投影出来。
+      - name: 从 cache 重建 K 线投影
+        run: python3 src/build_kl.py
+
+      # 没有 out/data_day.json，build_pb.js 跳过盘面工序；
+      # 但检测到 out/kl_only.json 时会重写 k/klines.json。
       - name: 重建页面
         env:
           PB_KEY_B64: ${{ secrets.PB_KEY_B64 }}

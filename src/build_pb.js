@@ -168,6 +168,16 @@ arr.push(summary);
 arr.sort((a, b) => a.d < b.d ? -1 : 1);
 fs.writeFileSync(IDX, JSON.stringify(arr));
 console.log('d/index.json', had ? '覆盖当日' : '新增当日', '共', arr.length, '个交易日:', arr.map(x => x.d).join(' '));
+} else {
+  /* 无当日数据，但存在 K 线投影（补抓产物）：只更新 k/klines.json，不动 d/ 与 index.json。
+     场景：东财封禁期间用腾讯补了 K 线，盘面数据没变，只需把 K 线库重新加密发出。 */
+  const KLONLY = path.join(BASE, 'out', 'kl_only.json');
+  if (fs.existsSync(KLONLY)) {
+    const kl2 = JSON.parse(fs.readFileSync(KLONLY, 'utf8'));
+    writeEnc(OUT + '/k/klines.json', kl2, K);
+    console.log('仅更新 K 线库：', Object.keys(kl2.series || {}).length, '只票，',
+                (kl2.dates || []).length, '根，', (kl2.dates || []).slice(-1)[0]);
+  }
 }
 /* ---- 数据工序结束 ---- */
 
