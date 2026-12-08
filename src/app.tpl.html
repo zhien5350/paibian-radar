@@ -1110,7 +1110,7 @@ async function openK(code) {
   cv = $('#cv');
   cv.width = cv.clientWidth; cv.height = 340;
   if (!curRows) {
-    $('#kMeta').innerHTML = '<span style="color:var(--t3)">该股无 K 线数据</span>';
+    $('#kMeta').innerHTML = '<span style="color:var(--t3)">该股 K 线未采集（非确无数据，后续自动补抓）</span>';
     return;
   }
   const kLast = KL.dates[KL.dates.length - 1] || '';

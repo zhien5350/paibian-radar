@@ -144,7 +144,7 @@ PENDING = os.path.join(BASE, 'cache', 'pending.json')
 FORCE = os.environ.get('PB_FORCE') == '1'
 # 单轮补抓上限：断更后大量首入库会触发限流，故失败票入队、每天只补一小批，
 # 分几天摊平，避免「一次抓 120 只 lmt=90」这种必然被封的重请求。
-BACKFILL_MAX = int(os.environ.get('PB_BACKFILL', '20'))
+BACKFILL_MAX = int(os.environ.get('PB_BACKFILL', '60'))
 WORKERS = int(os.environ.get('PB_WORKERS', '1'))
 PENDING_TRIES = 3
 
