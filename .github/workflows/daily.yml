@@ -12,10 +12,6 @@ on:
   schedule:
     - cron: '40 7 * * 1-5'
     - cron: '40 8 * * 1-5'
-  # 临时：用于验证守卫逻辑，验证完删除
-  push:
-    paths:
-      - '.github/workflows/daily.yml'
   workflow_dispatch:
     inputs:
       date:
